@@ -65,7 +65,11 @@ function renderChartCanvas(canvasId, spec) {
 
 function mountIntelCharts(bundle) {
   const root = document.getElementById("trend-charts");
-  if (!root || !bundle?.ok) return;
+  if (!root) return;
+  if (!bundle?.ok) {
+    root.innerHTML = `<p class="brief-box">${bundle?.error || "Chart bundle not available."}</p>`;
+    return;
+  }
   destroyCharts();
   root.innerHTML = "";
   const blocks = [

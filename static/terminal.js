@@ -1,5 +1,26 @@
 const SCAN_KEY = "deepspace_scan_v1";
 const FOCUS_KEY = "deepspace_focus_symbol";
+const OPENAI_KEY = "deepspace_openai_key";
+const OPENAI_MODEL_KEY = "deepspace_openai_model";
+const _DBG =
+  "http://127.0.0.1:7838/ingest/d2e6d496-640f-4e97-bd8c-9da23eee7f54";
+
+function agentDbg(location, message, data, hypothesisId) {
+  // #region agent log
+  fetch(_DBG, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "598508" },
+    body: JSON.stringify({
+      sessionId: "598508",
+      location,
+      message,
+      data,
+      hypothesisId,
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {});
+  // #endregion
+}
 
 function fmtNum(n, digits = 1) {
   if (n == null || Number.isNaN(n)) return "—";
@@ -447,19 +468,28 @@ function initIntelPage() {
       if (trendCharts) {
         trendCharts.innerHTML = "<p class=\"brief-box\">Loading charts from SQLite…</p>";
         fetch(`/api/company/${encodeURIComponent(sym)}/charts`)
-          .then((r) => r.json())
-          .then((bundle) => {
+          .then(async (r) => {
+            const bundle = await r.json().catch(() => ({}));
+            agentDbg("terminal.js:charts", "charts_fetch", { sym, status: r.status, ok: bundle?.ok }, "H1");
+            if (!r.ok || !bundle?.ok) {
+              const msg = bundle?.error || `Charts unavailable (HTTP ${r.status}). Restart DEEPSPACE: python app.py`;
+              trendCharts.innerHTML = `<p class="brief-box">${msg}</p>`;
+              return;
+            }
             if (typeof mountIntelCharts === "function") mountIntelCharts(bundle);
-            else if (trendCharts) trendCharts.textContent = "Chart library failed to load.";
+            else trendCharts.textContent = "Chart library failed to load.";
           })
-          .catch(() => {
-            if (trendCharts) trendCharts.textContent = "Could not load chart data.";
+          .catch((err) => {
+            agentDbg("terminal.js:charts", "charts_fetch_fail", { sym, err: String(err) }, "H1");
+            trendCharts.textContent = "Could not load chart data.";
           });
       }
     });
 
   const hlCoinInput = document.getElementById("hl-coin");
-  if (hlCoinInput && !hlCoinInput.value) hlCoinInput.value = sym;
+  if (hlCoinInput && !hlCoinInput.value) {
+    hlCoinInput.value = /^[A-Z][A-Z0-9.\-]{0,11}$/.test(sym) ? `xyz:${sym}` : sym;
+  }
 
   let hlTimer = null;
 
@@ -538,8 +568,49 @@ function initResearch() {
   const log = document.getElementById("chat-log");
   const input = document.getElementById("chat-input");
   const send = document.getElementById("chat-send");
+  const keyInput = document.getElementById("openai-key");
+  const modelSelect = document.getElementById("openai-model");
+  const keyStatus = document.getElementById("openai-status");
   let context = null;
   const history = [];
+
+  function readOpenAiKey() {
+    return (sessionStorage.getItem(OPENAI_KEY) || keyInput?.value || "").trim();
+  }
+
+  function readOpenAiModel() {
+    return (modelSelect?.value || sessionStorage.getItem(OPENAI_MODEL_KEY) || "gpt-4o-mini").trim();
+  }
+
+  try {
+    const savedKey = sessionStorage.getItem(OPENAI_KEY);
+    if (savedKey && keyInput) keyInput.value = savedKey;
+    const savedModel = sessionStorage.getItem(OPENAI_MODEL_KEY);
+    if (savedModel && modelSelect) modelSelect.value = savedModel;
+  } catch (_) {}
+
+  function syncKeyStatus() {
+    const has = Boolean(readOpenAiKey());
+    if (keyStatus) {
+      keyStatus.textContent = has
+        ? "API key saved for this browser session."
+        : "No API key — chat uses offline brief only (or set OPENAI_API_KEY in .env).";
+    }
+    agentDbg("terminal.js:research", "key_status", { hasKey: has }, "H4");
+  }
+
+  document.getElementById("openai-save")?.addEventListener("click", () => {
+    const k = (keyInput?.value || "").trim();
+    try {
+      if (k) sessionStorage.setItem(OPENAI_KEY, k);
+      else sessionStorage.removeItem(OPENAI_KEY);
+      if (modelSelect?.value) sessionStorage.setItem(OPENAI_MODEL_KEY, modelSelect.value);
+    } catch (_) {}
+    syncKeyStatus();
+    if (keyStatus) keyStatus.textContent = k ? "Saved." : "Cleared.";
+  });
+
+  syncKeyStatus();
 
   function appendMsg(role, text) {
     const div = document.createElement("div");
@@ -553,7 +624,7 @@ function initResearch() {
   async function loadIntel(symbol) {
     sym = symbol;
     setFocusSymbol(symbol);
-    log.innerHTML = "";
+    if (log) log.innerHTML = "";
     history.length = 0;
     const res = await fetch(`/api/company/${encodeURIComponent(sym)}/intel`);
     context = await res.json();
@@ -567,18 +638,42 @@ function initResearch() {
 
   loadIntel(sym);
 
-  send?.addEventListener("click", async () => {
-    const content = input.value.trim();
-    if (!content) return;
+  async function sendChat() {
+    const content = input?.value.trim();
+    if (!content || !send) return;
+    send.disabled = true;
     appendMsg("user", content);
     input.value = "";
-    const res = await fetch("/api/research/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ symbol: sym, messages: history, context }),
-    });
-    const data = await res.json();
-    appendMsg("assistant", data.reply || data.error || "No response.");
+    const body = {
+      symbol: sym,
+      messages: history,
+      context,
+      openai_api_key: readOpenAiKey() || undefined,
+      openai_model: readOpenAiModel(),
+    };
+    agentDbg("terminal.js:research", "chat_send", { sym, hasKey: Boolean(body.openai_api_key) }, "H4");
+    try {
+      const res = await fetch("/api/research/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      appendMsg("assistant", data.reply || data.error || "No response.");
+    } catch (err) {
+      appendMsg("assistant", `Chat failed: ${err}`);
+    } finally {
+      send.disabled = false;
+      input?.focus();
+    }
+  }
+
+  send?.addEventListener("click", sendChat);
+  input?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendChat();
+    }
   });
 }
 

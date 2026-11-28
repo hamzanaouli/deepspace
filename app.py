@@ -33,6 +33,29 @@ _CACHE_KEY: tuple | None = None
 _LEADERBOARD_CACHE: dict | None = None
 
 _BAD_JSON_FLOAT = re.compile(r":\s*NaN\b|:\s*Infinity\b|:\s*-Infinity\b")
+_DEBUG_LOG = Path(__file__).resolve().parent / "debug-598508.log"
+
+
+def _agent_log(location: str, message: str, data: dict, hypothesis_id: str) -> None:
+    # #region agent log
+    try:
+        import time as _t
+
+        line = json.dumps(
+            {
+                "sessionId": "598508",
+                "timestamp": int(_t.time() * 1000),
+                "location": location,
+                "message": message,
+                "data": data,
+                "hypothesisId": hypothesis_id,
+            }
+        )
+        with _DEBUG_LOG.open("a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except Exception:
+        pass
+    # #endregion
 
 
 def safe_json_response(payload: Any, status: int = 200):
@@ -154,7 +177,14 @@ def api_company_charts(symbol: str):
     force = str(request.args.get("refresh", "0")).lower() in ("1", "true", "yes")
     try:
         payload = build_chart_bundle(symbol, force=force)
+        _agent_log(
+            "app.py:api_company_charts",
+            "charts_ok",
+            {"symbol": symbol, "ok": payload.get("ok"), "intraday_n": len((payload.get("intraday_5m") or {}).get("labels") or [])},
+            "H1",
+        )
     except Exception as exc:
+        _agent_log("app.py:api_company_charts", "charts_error", {"symbol": symbol, "error": str(exc)}, "H1")
         return jsonify({"ok": False, "error": str(exc)}), 500
     return safe_json_response(payload)
 
@@ -178,7 +208,15 @@ def api_research_chat():
     if not context:
         scan_row = _scan_row_for_symbol(symbol)
         context = build_company_intel(symbol, scan_row)
-    result = research_chat(messages, context)
+    api_key = str(data.get("openai_api_key") or "").strip() or None
+    model = str(data.get("openai_model") or "").strip() or None
+    _agent_log(
+        "app.py:api_research_chat",
+        "chat_request",
+        {"symbol": symbol, "has_client_key": bool(api_key), "msg_count": len(messages)},
+        "H4",
+    )
+    result = research_chat(messages, context, api_key=api_key, model=model)
     status = 200 if result.get("ok") else 500
     return safe_json_response(result, status=status)
 
@@ -269,3 +307,4 @@ def api_checklist():
 
 
 if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=8765, debug=False)

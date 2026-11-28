@@ -21,8 +21,11 @@ def _system_prompt() -> str:
 def research_chat(
     messages: list[dict[str, str]],
     context: dict[str, Any],
+    *,
+    api_key: str | None = None,
+    model: str | None = None,
 ) -> dict[str, Any]:
-    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    api_key = (api_key or os.environ.get("OPENAI_API_KEY", "")).strip()
     system = _system_prompt()
     if not api_key:
         brief = context.get("executive_brief") or "No executive brief available."
@@ -30,7 +33,8 @@ def research_chat(
             "ok": True,
             "mode": "offline",
             "reply": (
-                "OpenAI is not configured (set OPENAI_API_KEY in .env).\n\n"
+                "OpenAI is not configured — paste your API key under Research settings "
+                "(browser session) or set OPENAI_API_KEY in .env.\n\n"
                 "Offline executive brief:\n\n" + brief
             ),
         }
@@ -53,7 +57,7 @@ def research_chat(
 
     try:
         resp = client.chat.completions.create(
-            model=os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+            model=(model or os.environ.get("OPENAI_MODEL", "gpt-4o-mini")),
             messages=api_messages,
             temperature=0.25,
             max_tokens=2000,

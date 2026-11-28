@@ -2,20 +2,36 @@
 {% set page_id = "research" %}
 {% block title %}Research — DEEPSPACE TERMINAL{% endblock %}
 {% block content %}
-<div class="chat-layout">
-  <aside class="chat-side panel">
-    <div class="panel-head"><span>Symbol</span></div>
+<div class="chat-layout research-layout">
+  <aside class="chat-side panel research-settings">
+    <div class="panel-head"><span>Research settings</span></div>
     <div class="panel-body">
-      <input id="research-symbol" class="cmd-input" type="text" value="" placeholder="e.g. NVDA" />
-      <button id="research-load" class="btn primary" type="button" style="margin-top:0.5rem;width:100%">Load intel</button>
-      <p id="research-context-hint" class="brief-box" style="margin-top:0.75rem">Loads full company_intel JSON for grounded answers.</p>
+      <label class="field-label">Symbol</label>
+      <input id="research-symbol" class="cmd-input" type="text" placeholder="e.g. AAPL" />
+      <button id="research-load" class="btn primary side-btn" type="button">Load company intel</button>
+
+      <hr class="settings-divider" />
+      <label class="field-label" for="openai-key">OpenAI API key</label>
+      <input id="openai-key" class="cmd-input" type="password" placeholder="sk-… (browser session only)" autocomplete="off" />
+      <p class="brief-box" style="font-size:11px">Stored in <code>sessionStorage</code> on this PC. Optional server fallback: <code>.env</code>.</p>
+      <label class="field-label" for="openai-model">Model</label>
+      <select id="openai-model" class="cmd-input">
+        <option value="gpt-4o-mini">gpt-4o-mini</option>
+        <option value="gpt-4o">gpt-4o</option>
+        <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+      </select>
+      <button id="openai-save" class="btn side-btn" type="button">Save API key</button>
+      <p id="openai-status" class="brief-box" style="font-size:11px;margin-top:0.5rem"></p>
     </div>
   </aside>
-  <section class="chat-main">
-    <div id="chat-log" class="chat-log chatgpt"></div>
-    <div class="chat-input-row chatgpt-input">
-      <textarea id="chat-input" rows="1" placeholder="Ask anything about fundamentals, risks, valuation…"></textarea>
-      <button id="chat-send" class="btn primary" type="button" aria-label="Send">↑</button>
+  <section class="chat-main panel">
+    <div class="panel-head"><span>Research chat</span></div>
+    <div class="chat-main-inner">
+      <div id="chat-log" class="chat-log chatgpt"></div>
+      <div class="chat-input-row chatgpt-input">
+        <textarea id="chat-input" rows="2" placeholder="Message DeepSpace research…"></textarea>
+        <button id="chat-send" class="btn primary chat-send-btn" type="button">Send</button>
+      </div>
     </div>
   </section>
 </div>
