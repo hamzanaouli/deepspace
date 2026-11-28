@@ -244,62 +244,146 @@ function mountTradingView(containerId, symbol) {
   el.appendChild(wrap);
 }
 
-function wireCommandBar(inputId, onSymbol) {
-  const input = document.getElementById(inputId);
-  if (!input) return;
-  input.addEventListener("keydown", (e) => {
+const SYMBOL_ALIASES = {
+  TSMC: "TSM",
+  GOOGLE: "GOOGL",
+  FACEBOOK: "META",
+  FB: "META",
+  BERKSHIRE: "BRK.B",
+  BRK: "BRK.B",
+};
+
+function normalizeCommandSymbol(raw) {
+  let s = String(raw || "").trim().toUpperCase();
+  if (!s) return "";
+  if (s.includes(":")) s = s.split(":").pop();
+  return SYMBOL_ALIASES[s] || s;
+}
+
+function syncCommandBarValue(sym) {
+  const input = document.getElementById("cmd-symbol");
+  if (input && sym) input.value = normalizeCommandSymbol(sym);
+}
+
+function resolveTvChartSymbol(intel, row, sym) {
+  const tv = intel?.ticker_tv || row?.ticker;
+  if (tv && String(tv).includes(":")) return String(tv);
+  if (tv) return String(tv);
+  return tvExchangeSymbol({ ticker: sym });
+}
+
+async function refreshDeskForSymbol(sym) {
+  sym = normalizeCommandSymbol(sym);
+  if (!sym) return;
+  setFocusSymbol(sym);
+  syncCommandBarValue(sym);
+  const url = new URL(window.location.href);
+  url.searchParams.set("symbol", sym);
+  window.history.replaceState({}, "", url);
+  agentDbg("terminal.js:refreshDesk", "load", { sym }, "H5");
+
+  const brief = document.getElementById("desk-brief");
+  if (brief) brief.textContent = `Loading ${sym}…`;
+
+  let intel;
+  try {
+    const res = await fetch(`/api/company/${encodeURIComponent(sym)}/intel`);
+    intel = await res.json();
+  } catch (err) {
+    if (brief) brief.textContent = `Could not load ${sym}.`;
+    agentDbg("terminal.js:refreshDesk", "fail", { sym, err: String(err) }, "H5");
+    return;
+  }
+
+  const row = intel.scan || {};
+  const resolved = normalizeCommandSymbol(intel.symbol || sym);
+  const o = intel.deterministic_outlook || {};
+  const bp = row.buy_potential || intel.buy_potential || o.signal || {};
+
+  document.getElementById("desk-symbol")?.replaceChildren(document.createTextNode(row.name || resolved));
+  document.getElementById("kpi-score")?.replaceChildren(
+    document.createTextNode(fmtNum(row.score ?? o.headline, 0))
+  );
+  document.getElementById("kpi-value")?.replaceChildren(
+    document.createTextNode(fmtNum(row.value_score ?? o.value_score, 0))
+  );
+  document.getElementById("kpi-quality")?.replaceChildren(
+    document.createTextNode(fmtNum(row.quality_score ?? o.quality_score, 0))
+  );
+  const sigEl = document.getElementById("kpi-signal");
+  if (sigEl) {
+    sigEl.textContent = bp.label || o.signal?.label || "—";
+    sigEl.className = "value " + signalClass(bp.signal || o.signal?.signal);
+  }
+  if (brief) {
+    brief.innerHTML =
+      `<strong>${row.name || resolved}</strong> — ${bp.thesis || o.signal?.thesis || ""} ` +
+      `Headline ${fmtNum(row.score ?? o.headline)} (value ${fmtNum(row.value_score ?? o.value_score)}, quality ${fmtNum(row.quality_score ?? o.quality_score)}).`;
+  }
+  const el = document.getElementById("intel-brief-desk");
+  if (el) el.textContent = intel.executive_brief || "";
+  renderOutlook(document.getElementById("desk-outlook"), intel.deterministic_outlook);
+  mountTradingView("tv-chart", resolveTvChartSymbol(intel, row, resolved));
+  agentDbg("terminal.js:refreshDesk", "ok", { sym: resolved, tv: resolveTvChartSymbol(intel, row, resolved) }, "H5");
+}
+
+function applyFocusSymbol(raw) {
+  const sym = normalizeCommandSymbol(raw);
+  if (!sym) return;
+  const page = document.body.dataset.page;
+  if (page === "desk") {
+    refreshDeskForSymbol(sym);
+    return;
+  }
+  if (page === "screener") {
+    setFocusSymbol(sym);
+    syncCommandBarValue(sym);
+    window.location.href = `/intel?symbol=${encodeURIComponent(sym)}`;
+    return;
+  }
+  setFocusSymbol(sym);
+  const dest = page && page !== "screener" ? `/${page}` : "/intel";
+  window.location.href = `${dest}?symbol=${encodeURIComponent(sym)}`;
+}
+
+function initGlobalCommandBar() {
+  const input = document.getElementById("cmd-symbol");
+  const go = document.getElementById("cmd-go");
+  const fromUrl = new URLSearchParams(window.location.search).get("symbol");
+  syncCommandBarValue(fromUrl || getFocusSymbol());
+
+  const run = () => {
+    const v = input?.value;
+    if (v?.trim()) applyFocusSymbol(v);
+  };
+
+  input?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
-      const sym = input.value.trim().toUpperCase().replace(/^[^:]+:/, "");
-      if (sym) {
-        setFocusSymbol(sym);
-        onSymbol?.(sym);
-      }
+      e.preventDefault();
+      run();
     }
   });
+  go?.addEventListener("click", run);
 }
 
 function initDesk() {
   const scan = loadScan();
   const focus = getFocusSymbol() || scan?.stocks?.[0]?.ticker?.split(":").pop() || "AAPL";
-  const row = findStock(scan, focus) || scan?.stocks?.[0];
-
-  const setSymbol = (sym) => {
-    setFocusSymbol(sym);
-    window.location.href = `/desk?symbol=${encodeURIComponent(sym)}`;
-  };
-
-  wireCommandBar("cmd-symbol", setSymbol);
+  const setSymbol = (sym) => refreshDeskForSymbol(sym);
 
   const urlSym = new URLSearchParams(window.location.search).get("symbol");
-  const activeSym = urlSym || focus;
-  const activeRow = findStock(scan, activeSym) || row;
+  const activeSym = normalizeCommandSymbol(urlSym || focus);
 
   if (!scan?.stocks?.length) {
     const brief = document.getElementById("desk-brief");
     if (brief) {
       brief.innerHTML =
-        "<strong>No scan loaded.</strong> Open <a href='/screener'>Screener</a> and click <em>Run scan</em> " +
-        "(~30–90s). Desk heatmap, watchlist, and peer columns need that data.";
+        "<strong>No scan loaded.</strong> Open <a href='/screener'>Screener</a> for peer heatmap. " +
+        "Command bar still loads any ticker.";
     }
   }
 
-  if (activeRow) {
-    document.getElementById("desk-symbol")?.replaceChildren(document.createTextNode(activeSym));
-    const bp = activeRow.buy_potential || {};
-    document.getElementById("kpi-score")?.replaceChildren(document.createTextNode(fmtNum(activeRow.score, 0)));
-    document.getElementById("kpi-value")?.replaceChildren(document.createTextNode(fmtNum(activeRow.value_score, 0)));
-    document.getElementById("kpi-quality")?.replaceChildren(document.createTextNode(fmtNum(activeRow.quality_score, 0)));
-    const sigEl = document.getElementById("kpi-signal");
-    if (sigEl) {
-      sigEl.textContent = bp.label || "—";
-      sigEl.className = "value " + signalClass(bp.signal);
-    }
-    const brief = document.getElementById("desk-brief");
-    if (brief) {
-      brief.innerHTML = `<strong>${activeRow.name || activeSym}</strong> — ${bp.thesis || ""} ` +
-        `Headline ${fmtNum(activeRow.score)} (value ${fmtNum(activeRow.value_score)}, quality ${fmtNum(activeRow.quality_score)}).`;
-    }
-  }
+  refreshDeskForSymbol(activeSym);
 
   const list = document.getElementById("watchlist");
   if (list && scan?.stocks) {
@@ -344,18 +428,6 @@ function initDesk() {
     });
   }
 
-  const tvSym = activeRow?.ticker ? String(activeRow.ticker) : activeSym;
-  mountTradingView("tv-chart", tvSym);
-
-  fetch(`/api/company/${encodeURIComponent(activeSym)}/intel`)
-    .then((r) => r.json())
-    .then((intel) => {
-      const el = document.getElementById("intel-brief-desk");
-      const outEl = document.getElementById("desk-outlook");
-      if (el && intel.executive_brief) el.textContent = intel.executive_brief;
-      renderOutlook(outEl, intel.deterministic_outlook);
-    })
-    .catch(() => {});
 }
 
 function escHtml(s) {
@@ -532,10 +604,9 @@ function initScreener() {
 }
 
 function initIntelPage() {
-  const sym = new URLSearchParams(window.location.search).get("symbol") || getFocusSymbol() || "AAPL";
-  wireCommandBar("cmd-symbol", (s) => {
-    window.location.href = `/intel?symbol=${encodeURIComponent(s)}`;
-  });
+  const sym = normalizeCommandSymbol(
+    new URLSearchParams(window.location.search).get("symbol") || getFocusSymbol() || "AAPL"
+  );
   const grid = document.getElementById("cat-grid");
   const brief = document.getElementById("intel-brief");
   const metricsBody = document.getElementById("metrics-body");
@@ -963,6 +1034,7 @@ function initResearch() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  initGlobalCommandBar();
   const page = document.body.dataset.page;
   if (page === "desk") initDesk();
   if (page === "screener") initScreener();

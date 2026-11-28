@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{% block title %}DEEPSPACE TERMINAL{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='terminal.css') }}?v=598514" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='terminal.css') }}?v=598515" />
   {% block head %}{% endblock %}
 </head>
 <body data-page="{{ page_id }}">
@@ -21,7 +21,8 @@
         <a href="https://deep.space" target="_blank" rel="noopener">deep.space</a>
       </nav>
       <div class="cmd-wrap">
-        <input id="cmd-symbol" class="cmd-input" type="text" placeholder="Symbol + Enter" />
+        <input id="cmd-symbol" class="cmd-input cmd-symbol-input" type="text" placeholder="Ticker or name — Enter" autocomplete="off" spellcheck="false" />
+        <button id="cmd-go" type="button" class="btn btn-soft cmd-go-btn" title="Load symbol">Go</button>
       </div>
     </header>
     <div class="status-bar">
@@ -32,7 +33,7 @@
       {% block content %}{% endblock %}
     </main>
   </div>
-  <script src="{{ url_for('static', filename='terminal.js') }}?v=598514"></script>
+  <script src="{{ url_for('static', filename='terminal.js') }}?v=598515"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

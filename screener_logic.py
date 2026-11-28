@@ -928,9 +928,9 @@ def _normalize_query_df(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def lookup_stock(symbol: str) -> dict[str, Any] | None:
-    sym = symbol.strip().upper()
-    if ":" in sym:
-        sym = sym.split(":")[-1]
+    from intelligence.symbols import resolve_user_symbol
+
+    sym = resolve_user_symbol(symbol)
     _, raw = (
         Query()
         .set_markets(MARKET)

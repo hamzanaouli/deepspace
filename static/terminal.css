@@ -96,6 +96,20 @@ a:hover {
   flex: 1;
   max-width: 420px;
   margin-left: auto;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.cmd-symbol-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.cmd-go-btn {
+  width: auto;
+  padding: 0.35rem 0.85rem;
+  flex-shrink: 0;
 }
 
 .cmd-input {
@@ -103,7 +117,7 @@ a:hover {
   padding: 0.35rem 0.6rem;
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: #0d1220;
+  background: rgba(0, 0, 0, 0.55);
   color: var(--text);
   font-family: var(--mono);
 }
