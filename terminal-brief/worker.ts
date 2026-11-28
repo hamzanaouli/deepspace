@@ -135,6 +135,10 @@ app.use('*', async (c, next) => {
   await next()
 })
 
+// Terminal HTML + cached APIs must register before the SPA asset fallback (/)
+// and before other /api/* handlers where we overlap.
+registerTerminalRoutes(app)
+
 // Registration order is part of the worker contract. The wildcard auth route
 // follows its special cases, AI precedes platform proxies, and static is last.
 registerAuthAndIntegrationRoutes(app)
@@ -147,7 +151,6 @@ registerAgent(app, {
   inApp: schemas.some((schema) => schema.name === AI_CHATS_SCHEMA.name),
 })
 registerPlatformProxyRoutes(app)
-registerTerminalRoutes(app)
 registerStaticRoutes(app)
 
 // Hono registers ONE error handler (last onError wins), and its default is

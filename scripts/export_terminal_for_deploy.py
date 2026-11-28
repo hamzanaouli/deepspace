@@ -62,6 +62,26 @@ def main() -> None:
     except Exception as exc:
         print("leaderboard export skipped:", exc)
 
+    with app.test_client() as client:
+        cl = client.get("/api/checklist")
+        if cl.status_code == 200:
+            (data_dir / "checklist.json").write_text(cl.get_data(as_text=True), encoding="utf-8")
+            print("wrote data/checklist.json")
+        fw = client.get("/api/framework")
+        if fw.status_code == 200:
+            (data_dir / "framework.json").write_text(fw.get_data(as_text=True), encoding="utf-8")
+            print("wrote data/framework.json")
+        sec = client.get("/api/sectors?min_market_cap_b=2")
+        if sec.status_code == 200:
+            (data_dir / "sectors.json").write_text(sec.get_data(as_text=True), encoding="utf-8")
+            print("wrote data/sectors.json")
+
+    for html_path in pages_dir.glob("*.html"):
+        text = html_path.read_text(encoding="utf-8")
+        if "status-host" in text and "127.0.0.1:8765" in text:
+            text = text.replace("127.0.0.1:8765", "terminal-brief.app.space")
+        html_path.write_text(text, encoding="utf-8")
+
     print("Done — public export ready for deepspace deploy.")
 
 

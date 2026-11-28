@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{% block title %}DEEPSPACE TERMINAL{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='terminal.css') }}?v=598524" />
+  <title>{% block title %}terminal-brief{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='terminal.css') }}?v=598530" />
   {% block head %}{% endblock %}
 </head>
 <body data-page="{{ page_id }}">
   <div class="terminal-chrome">
     <header class="top-bar">
-      <a href="/screener" class="brand" style="text-decoration:none">DEEPSPACE TERMINAL</a>
+      <a href="/screener" class="brand" style="text-decoration:none">terminal-brief</a>
       <nav class="nav-links">
         <a href="/screener" class="{% if page_id == 'screener' %}active{% endif %}">Screener</a>
         <a href="/desk" class="{% if page_id == 'desk' %}active{% endif %}">Desk</a>
@@ -26,14 +26,15 @@
       </div>
     </header>
     <div class="status-bar">
-      <span>Local: <strong>127.0.0.1:8765</strong></span>
+      <span>Host: <strong id="status-host">{{ request.host if request else 'terminal-brief.app.space' }}</strong></span>
       <span>{% block status %}Ready{% endblock %}</span>
     </div>
     <main class="main-pad">
       {% block content %}{% endblock %}
     </main>
   </div>
-  <script src="{{ url_for('static', filename='terminal.js') }}?v=598524"></script>
+  <script>document.getElementById('status-host')&&(document.getElementById('status-host').textContent=location.host)</script>
+  <script src="{{ url_for('static', filename='terminal.js') }}?v=598530"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

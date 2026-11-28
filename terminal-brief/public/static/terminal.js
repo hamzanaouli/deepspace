@@ -594,8 +594,14 @@ function initScreener() {
       sector: sectorEl?.value || "",
       refresh: true,
     });
+  if (!payload?.ok) {
+      statusEl.textContent = payload?.error || "Value scan failed.";
+      runBtn.disabled = false;
+      return;
+    }
     saveScan(payload);
-    statusEl.textContent = `Value scan: ${payload.meta?.matched ?? 0} names in ${payload.meta?.elapsed_sec ?? "?"}s`;
+    const edgeNote = payload.meta?.edge ? " (cached universe)" : "";
+    statusEl.textContent = `Value scan: ${payload.meta?.matched ?? 0} names in ${payload.meta?.elapsed_sec ?? "?"}s${edgeNote}`;
     renderScreenerTable(payload.stocks, tbody);
     renderSectorHeatmap(payload.stocks);
     runBtn.disabled = false;
@@ -635,8 +641,20 @@ function initIntelPage() {
   const trendCharts = document.getElementById("trend-charts");
 
   fetch(`/api/company/${encodeURIComponent(sym)}/intel`)
-    .then((r) => r.json())
+    .then(async (r) => {
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || data.ok === false) {
+        const msg = data.error || `Intel unavailable (HTTP ${r.status}).`;
+        if (brief) brief.textContent = msg;
+        if (grid) grid.innerHTML = "";
+        if (metricsBody) metricsBody.innerHTML = "";
+        if (flagsPanel) flagsPanel.textContent = msg;
+        return null;
+      }
+      return data;
+    })
     .then((data) => {
+      if (!data) return;
       if (brief) brief.textContent = data.executive_brief || "";
       renderOutlook(document.getElementById("outlook-panel"), data.deterministic_outlook);
       grid.innerHTML = "";

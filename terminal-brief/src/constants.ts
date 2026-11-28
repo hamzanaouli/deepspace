@@ -1,5 +1,5 @@
 /** App name — replaced by the CLI during scaffolding */
-export const APP_NAME = 'DEEPSPACE TERMINAL'
+export const APP_NAME = 'terminal-brief'
 
 /** Immutable app identity — data scope keys to this, so renames never
  *  strand your records.

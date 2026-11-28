@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Intel — DEEPSPACE TERMINAL</title>
-  <link rel="stylesheet" href="/static/terminal.css" />
+  <link rel="stylesheet" href="/static/terminal.css?v=598530" />
   
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
 
@@ -12,7 +12,7 @@
 <body data-page="intel">
   <div class="terminal-chrome">
     <header class="top-bar">
-      <a href="/screener" class="brand" style="text-decoration:none">DEEPSPACE TERMINAL</a>
+      <a href="/screener" class="brand" style="text-decoration:none">terminal-brief</a>
       <nav class="nav-links">
         <a href="/screener" class="">Screener</a>
         <a href="/desk" class="">Desk</a>
@@ -28,7 +28,7 @@
       </div>
     </header>
     <div class="status-bar">
-      <span>Local: <strong>127.0.0.1:8765</strong></span>
+      <span>Host: <strong id="status-host">localhost</strong></span>
       <span>Ready</span>
     </div>
     <main class="main-pad">
@@ -79,7 +79,8 @@
 
     </main>
   </div>
-  <script src="/static/terminal.js"></script>
+  <script>document.getElementById('status-host')&&(document.getElementById('status-host').textContent=location.host)</script>
+  <script src="/static/terminal.js?v=598530"></script>
   
 <script src="/static/charts.js"></script>
 

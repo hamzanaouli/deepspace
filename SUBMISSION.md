@@ -1,7 +1,7 @@
 # DeepSpace build exercise — Terminal Brief
 
 ## Live URL
-**https://deepspace-terminal.app.space** (after redeploy; same app id)
+**https://terminal-brief.app.space** (after redeploy; same app id)
 
 (App id: `app_01M8G80QPADS1BKR34YS1EW888`)
 
