@@ -2,6 +2,8 @@
 
 Local fundamental screener + intelligence desk at **http://127.0.0.1:8765** (companion to [deep.space](https://deep.space)).
 
+**Repository:** [github.com/hamzanaouli/deepspace](https://github.com/hamzanaouli/deepspace)
+
 ## Start
 
 ```powershell
