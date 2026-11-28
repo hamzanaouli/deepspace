@@ -1,0 +1,80 @@
+{% extends "base_terminal.html" %}
+{% set page_id = "desk" %}
+{% block title %}Desk — DeepSpace{% endblock %}
+{% block content %}
+<section class="monitor-grid">
+  <article class="panel">
+    <div class="panel-head">
+      <span>Composition and brief</span>
+      <div class="panel-tabs">
+        <button type="button" class="active">Overview</button>
+        <button type="button">Topics</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <p id="desk-brief" class="brief-box">Load a symbol from the screener or command bar.</p>
+      <div class="donut-wrap">
+        <div class="donut" title="Scan mix illustration"></div>
+        <div>
+          <p><strong id="desk-symbol">—</strong></p>
+          <p class="brief-box">Friendly Bloomberg-style desk with plain-language summaries.</p>
+        </div>
+      </div>
+      <p id="intel-brief-desk" class="brief-box" style="margin-top:0.75rem"></p>
+      <div id="desk-outlook" class="outlook-panel"></div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-head">
+      <span>Valuation heatmap</span>
+      <span>Peers vs sector</span>
+    </div>
+    <div class="panel-body">
+      <div class="kpi-row">
+        <div class="kpi-block green">
+          <div class="label">Headline</div>
+          <div class="value" id="kpi-score">—</div>
+        </div>
+        <div class="kpi-block blue">
+          <div class="label">Value</div>
+          <div class="value" id="kpi-value">—</div>
+        </div>
+        <div class="kpi-block blue">
+          <div class="label">Quality</div>
+          <div class="value" id="kpi-quality">—</div>
+        </div>
+        <div class="kpi-block green">
+          <div class="label">Buy potential</div>
+          <div class="value" id="kpi-signal">—</div>
+        </div>
+      </div>
+      <table class="heat-table">
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th>P/E</th>
+            <th>PEG</th>
+            <th>ROE</th>
+            <th>vs sect PE%</th>
+          </tr>
+        </thead>
+        <tbody id="heat-body"></tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-head"><span>Watchlist strip</span></div>
+    <div class="panel-body">
+      <p class="brief-box">Click a row to open on chart. Run <a href="/screener">Screener</a> first.</p>
+      <ul class="ticker-list" id="watchlist"></ul>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-head"><span>TradingView chart</span></div>
+    <div class="panel-body chart-host" id="tv-chart"></div>
+  </article>
+</section>
+{% endblock %}

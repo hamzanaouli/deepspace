@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}DEEPSPACE TERMINAL{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='terminal.css') }}" />
+  {% block head %}{% endblock %}
+</head>
+<body data-page="{{ page_id }}">
+  <div class="terminal-chrome">
+    <header class="top-bar">
+      <a href="/screener" class="brand" style="text-decoration:none">DEEPSPACE TERMINAL</a>
+      <nav class="nav-links">
+        <a href="/screener" class="{% if page_id == 'screener' %}active{% endif %}">Screener</a>
+        <a href="/desk" class="{% if page_id == 'desk' %}active{% endif %}">Desk</a>
+        <a href="/intel" class="{% if page_id == 'intel' %}active{% endif %}">Intel</a>
+        <a href="/research" class="{% if page_id == 'research' %}active{% endif %}">Research</a>
+        <a href="/reference" class="{% if page_id == 'reference' %}active{% endif %}">Reference</a>
+        <a href="/docs" class="{% if page_id == 'docs' %}active{% endif %}">Docs</a>
+        <a href="https://deep.space" target="_blank" rel="noopener">deep.space</a>
+      </nav>
+      <div class="cmd-wrap">
+        <input id="cmd-symbol" class="cmd-input" type="text" placeholder="Symbol + Enter" />
+      </div>
+    </header>
+    <div class="status-bar">
+      <span>Data: <strong>TradingView · yfinance</strong></span>
+      <span>Host: <strong>127.0.0.1:8765</strong></span>
+      <span>{% block status %}Ready{% endblock %}</span>
+    </div>
+    <main class="main-pad">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='terminal.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

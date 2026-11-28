@@ -1,0 +1,83 @@
+{% extends "base_terminal.html" %}
+{% set page_id = "docs" %}
+{% block title %}Docs — DEEPSPACE TERMINAL{% endblock %}
+{% block content %}
+<article class="panel docs-panel">
+  <div class="panel-head"><span>Documentation</span></div>
+  <div class="panel-body docs-body">
+    <h2>What this terminal is</h2>
+    <p class="brief-box">
+      DEEPSPACE TERMINAL combines TradingView scanner data, yfinance history, category scoring, and an evidence-grounded research agent.
+      It is research software — not a brokerage, not investment advice, and not a guarantee of returns.
+    </p>
+
+    <h3>Screener</h3>
+    <p class="brief-box">
+      Loads the <strong>top 500</strong> US equities by market cap (with day % change, balanced/value/quality scores, and buy-potential labels).
+      Use <strong>Run value scan</strong> for a filtered Graham-style screen. Click any row to open <strong>Intel</strong> for that symbol.
+      The sector strip is a heatmap of average day change by sector.
+    </p>
+
+    <h3>Desk</h3>
+    <p class="brief-box">
+      Bloomberg-style monitor: KPI blocks, sector comparison heatmap, watchlist sparklines, executive brief, and a TradingView chart for the focused symbol.
+      Run the screener first so the watchlist and heatmap are populated.
+    </p>
+
+    <h3>Intel</h3>
+    <p class="brief-box">
+      Framework category scores (profitability, growth, health, valuation, etc.), structured metrics with source/status, red flags and opportunities,
+      <strong>Chart.js</strong> charts backed by <strong>SQLite</strong> (5m intraday, 5y daily, annual fundamentals from yfinance filings),
+      and a <strong>live Hyperliquid order book</strong> when the symbol exists on Hyperliquid
+      (US names use <code>xyz:TICKER</code> perps, e.g. <code>xyz:NVDA</code>).
+    </p>
+
+    <h3>Research</h3>
+    <p class="brief-box">
+      Chat grounded on the same <code>company_intel</code> JSON the UI shows. With <code>OPENAI_API_KEY</code> in <code>.env</code>, answers follow the autonomous research system prompt;
+      offline mode returns rule-based executive briefs only.
+    </p>
+
+    <h3>Reference</h3>
+    <p class="brief-box">
+      Plain-language checklist behind value and quality gates (PEG, cash yield, leverage, distress scores, etc.).
+    </p>
+
+    <h2>Headline scores (three separate)</h2>
+    <ul class="brief-box">
+      <li><strong>Business quality</strong> — profitability, efficiency, management proxies, competitive position.</li>
+      <li><strong>Growth &amp; sustainability</strong> — growth, capital reinvestment, industry context.</li>
+      <li><strong>Valuation</strong> — price vs earnings, cash flow, and peers (not the same as “good company”).</li>
+    </ul>
+    <p class="brief-box">
+      A wonderful business can still score weak on valuation if the market already prices perfection. We keep those scores separate on purpose.
+    </p>
+
+    <h2>Deterministic outlook</h2>
+    <p class="brief-box">
+      Intel and Desk show a <strong>traceable outlook</strong>: the exact rule that set the signal (AVOID / WATCH / BUY),
+      plus bullet drivers from red flags, failed checklist rows, and weak category scores.
+      Same payload is sent to Research chat as <code>deterministic_outlook</code>.
+    </p>
+
+    <h2>Buy-potential labels</h2>
+    <table class="heat-table">
+      <tr><th>Label</th><th>Meaning</th></tr>
+      <tr><td>Strong opportunity / Buy</td><td>Balanced score and sub-scores meet configured thresholds; no active quality red flags in strict mode.</td></tr>
+      <tr><td>Watch</td><td>Mixed picture — monitor for better entry or improving fundamentals.</td></tr>
+      <tr><td>Pass</td><td>Does not clear minimum attractiveness thresholds on this model.</td></tr>
+      <tr><td><strong>Avoid</strong></td><td>
+        <strong>Does not mean the company is “bad” or doomed.</strong> It means this fundamental lens sees
+        <strong>immediate risk or poor value/quality balance</strong> — e.g. quality red flags, quality score below gate, or distress signals.
+        The business might still be fine for other strategies (growth, momentum, index ownership). “Avoid” here = “no margin of safety on our checklist <em>right now</em>.”
+      </td></tr>
+    </ul>
+
+    <h2>Hyperliquid order book</h2>
+    <p class="brief-box">
+      Shows live L2 bids (green) and asks (red) with size and cumulative notional in USDC. Equities use the xyz dex naming convention.
+      Crypto perps use plain symbols (BTC, ETH). Book refresh is periodic while the Intel page is open.
+    </p>
+  </div>
+</article>
+{% endblock %}

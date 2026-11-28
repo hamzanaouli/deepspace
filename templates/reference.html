@@ -1,0 +1,33 @@
+{% extends "base_terminal.html" %}
+{% set page_id = "reference" %}
+{% block title %}Reference — DeepSpace{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><span>Scoring reference</span></div>
+  <div class="panel-body">
+    <p class="brief-box">Headline score = 50% value + 50% quality. Value checks focus on price versus peers and cash yields. Quality checks cover balance sheet, returns, and distress gates (Altman, Piotroski, cash conversion, dilution).</p>
+    <table class="heat-table" id="ref-table">
+      <thead>
+        <tr><th>Category</th><th>Metric</th><th>Benchmark</th><th>Red flag</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  fetch("/api/checklist")
+    .then((r) => r.json())
+    .then((rows) => {
+      const tb = document.querySelector("#ref-table tbody");
+      rows.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<th>${row.category}</th><td>${row.metric}</td><td>${row.benchmark}</td><td>${row.red_flag}</td>`;
+        tb.appendChild(tr);
+      });
+    });
+});
+</script>
+{% endblock %}

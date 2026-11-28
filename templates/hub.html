@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DeepSpace — local terminal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='terminal.css') }}" />
+  <style>
+    .hub { max-width: 960px; margin: 0 auto; padding: 2rem 1rem 3rem; }
+    .hub h1 { font-size: 2rem; margin: 0 0 0.5rem; }
+    .hub .lead { color: var(--muted); font-size: 1.05rem; line-height: 1.55; }
+    .hub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 1.5rem; }
+    .hub-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      background: var(--bg1);
+    }
+    .hub-card h2 { margin: 0 0 0.5rem; font-size: 1.15rem; }
+    .hub-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .ext { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.9rem; }
+    @media (max-width: 720px) { .hub-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="hub">
+    <p class="brand">DEEPSPACE</p>
+    <h1>Local research terminal</h1>
+    <p class="lead">
+      This folder powers the <strong>value + quality screener</strong> and the
+      <strong>Bloomberg-style desk</strong> on <code>127.0.0.1:8765</code>.
+      It pairs with the <a href="https://deep.space" target="_blank" rel="noopener">DeepSpace SDK</a>
+      at deep.space — same product name, different runtime (Python here, Workers SDK there).
+    </p>
+    <p class="lead" style="margin-top:0.75rem">
+      <strong>First time?</strong> Open <a href="/screener">Screener</a>, click <em>Run scan</em>,
+      then open <a href="/desk">Desk</a>. Charts and heatmaps use that scan + TradingView.
+    </p>
+    <div class="hub-grid">
+      <div class="hub-card">
+        <h2>Terminal</h2>
+        <p class="brief-box">Multi-panel desk, intel categories, research chat, TradingView charts.</p>
+        <div class="hub-actions">
+          <a class="btn primary" href="/desk">Open desk</a>
+          <a class="btn" href="/screener">Screener</a>
+          <a class="btn" href="/intel">Intel</a>
+          <a class="btn" href="/research">Research</a>
+        </div>
+      </div>
+      <div class="hub-card">
+        <h2>Classic screener</h2>
+        <p class="brief-box">Original card UI — plain-language checklist, expand for business description.</p>
+        <div class="hub-actions">
+          <a class="btn primary" href="/classic">Open classic</a>
+          <a class="btn" href="/reference">Scoring reference</a>
+        </div>
+      </div>
+    </div>
+    <p class="ext">
+      Server must be running: <code>.\start.ps1</code> in this folder.
+      See <a href="https://deep.space/docs" target="_blank" rel="noopener">SDK docs</a>
+    </p>
+  </div>
+</body>
+</html>

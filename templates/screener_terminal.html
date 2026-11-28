@@ -1,0 +1,48 @@
+{% extends "base_terminal.html" %}
+{% set page_id = "screener" %}
+{% block title %}Screener — DEEPSPACE TERMINAL{% endblock %}
+{% block content %}
+<div class="screener-layout screener-wide">
+  <aside class="panel filters">
+    <h3 style="margin-top:0">Universe</h3>
+    <p class="brief-box">Top 500 US equities by market cap load automatically. Click any row for Intel + Research.</p>
+    <label for="filter-cap">Min market cap (B USD) — value scan</label>
+    <input id="filter-cap" type="number" value="2" min="0.1" step="0.5" />
+    <label for="filter-score">Min headline score — value scan</label>
+    <input id="filter-score" type="number" value="72" min="0" max="100" />
+    <label for="filter-sector">Sector</label>
+    <select id="filter-sector">
+      <option value="">All sectors</option>
+    </select>
+    <label><input id="filter-strict" type="checkbox" checked /> Strict quality gates</label>
+    <button id="run-leaderboard" class="btn primary" type="button">Refresh top 500</button>
+    <button id="run-scan" class="btn" type="button">Run value scan</button>
+    <p id="scan-status" class="brief-box" style="margin-top:0.75rem">Loading top 500…</p>
+  </aside>
+  <section class="panel screener-main">
+    <div class="panel-head"><span>Top 500 — price &amp; scores</span></div>
+    <div class="panel-body">
+      <div id="sector-heatmap" class="heatmap-strip" aria-label="Sector day change heatmap"></div>
+      <div class="table-scroll">
+        <table class="results-table" id="results-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Symbol</th>
+              <th>Day %</th>
+              <th>Price</th>
+              <th>Score</th>
+              <th>Value</th>
+              <th>Quality</th>
+              <th>Signal</th>
+              <th>Sector</th>
+              <th>Cap</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

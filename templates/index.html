@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DeepSpace — Value screener</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --panel: #141a22;
+      --panel2: #1a222d;
+      --border: #2a3544;
+      --text: #e8edf4;
+      --muted: #9aacbf;
+      --accent: #3dd6c6;
+      --pass: #3ecf8e;
+      --warn: #e8c547;
+      --fail: #f07178;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "DM Sans", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    header h1 { margin: 0 0 0.5rem; font-size: 1.75rem; }
+    header p { margin: 0; color: var(--muted); font-size: 1rem; }
+    .controls {
+      margin: 1.5rem 0;
+      padding: 1.25rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem 1.5rem;
+      align-items: flex-end;
+    }
+    label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; color: var(--muted); }
+    input, select {
+      font: inherit;
+      background: #0e1319;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 0.5rem 0.65rem;
+      min-width: 8rem;
+    }
+    select#sectorFilter { min-width: 14rem; max-width: 20rem; }
+  button.primary {
+      background: #2a9d8f;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1.2rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    button.primary:hover { background: #32b0a1; }
+    button.primary:disabled { opacity: 0.5; cursor: wait; }
+    .meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.25rem; }
+    .meta strong { color: var(--accent); font-weight: 600; }
+    .err { color: var(--fail); }
+    .list { display: flex; flex-direction: column; gap: 0.75rem; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 1rem 1.15rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .card-head:hover { background: var(--panel2); }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .company-name { font-size: 1.1rem; font-weight: 700; margin: 0; }
+    .ticker { color: var(--muted); font-weight: 500; font-size: 0.95rem; }
+    .tagline { color: var(--muted); font-size: 0.9rem; margin: 0.35rem 0 0; }
+    .score-badge {
+      flex-shrink: 0;
+      text-align: right;
+      font-size: 0.85rem;
+      color: var(--muted);
+      max-width: 11rem;
+    }
+    .score-sub { display: block; font-size: 0.78rem; margin-top: 0.35rem; line-height: 1.35; }
+    .score-num { display: block; font-size: 1.5rem; font-weight: 700; color: var(--accent); line-height: 1.1; }
+    .snapshots {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 0.5rem 1rem;
+      margin-top: 0.85rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .snap-label { display: block; color: var(--muted); font-size: 0.78rem; margin-bottom: 0.1rem; }
+    .snap-val { font-weight: 600; }
+    .good { color: var(--pass); }
+    .bad { color: var(--fail); }
+    .chevron { color: var(--accent); font-size: 0.85rem; margin-top: 0.5rem; }
+    .card-body {
+      padding: 0 1.15rem 1.15rem;
+      border-top: 1px solid var(--border);
+      background: #10161e;
+    }
+    .card-body[hidden] { display: none; }
+    .about {
+      font-size: 1rem;
+      line-height: 1.6;
+      margin: 1rem 0;
+      padding: 0.85rem 1rem;
+      background: var(--panel);
+      border-radius: 10px;
+      border-left: 3px solid var(--accent);
+    }
+    .about h3 { margin: 0 0 0.4rem; font-size: 0.85rem; color: var(--muted); text-transform: none; font-weight: 600; }
+    .about p { margin: 0; }
+    .checks h3, .peers h3 {
+      margin: 1rem 0 0.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .check-row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid #243041;
+      font-size: 0.9rem;
+    }
+    .status-dot {
+      flex-shrink: 0;
+      width: 0.55rem;
+      height: 0.55rem;
+      border-radius: 50%;
+      margin-top: 0.45rem;
+    }
+    .status-dot.pass { background: var(--pass); }
+    .status-dot.warn { background: var(--warn); }
+    .status-dot.fail { background: var(--fail); }
+    .status-dot.na { background: #5c6b7f; }
+    .check-text strong { display: block; font-weight: 600; }
+    .check-text span { color: var(--muted); font-size: 0.88rem; }
+    .peers-table {
+      width: 100%;
+      font-size: 0.88rem;
+      border-collapse: collapse;
+    }
+    .peers-table th, .peers-table td {
+      text-align: left;
+      padding: 0.4rem 0.5rem 0.4rem 0;
+      border-bottom: 1px solid #243041;
+    }
+    .peers-table th { color: var(--muted); font-weight: 500; }
+    details.guide {
+      margin-top: 2.5rem;
+      padding: 1rem;
+      background: var(--panel);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    details.guide summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .guide-table { width: 100%; margin-top: 0.75rem; font-size: 0.88rem; border-collapse: collapse; }
+    .guide-table th, .guide-table td { padding: 0.45rem; text-align: left; border-bottom: 1px solid var(--border); }
+    .guide-table th { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <p style="margin:0 0 0.35rem;font-size:0.8rem;color:var(--accent);letter-spacing:0.08em;font-weight:700">
+        <a href="/" style="color:inherit;text-decoration:none">DEEPSPACE</a>
+        · <a href="/desk">Terminal</a> · <a href="https://deep.space" target="_blank" rel="noopener">deep.space SDK</a>
+      </p>
+      <h1>Value stock screener</h1>
+      <p>Find US companies that look cheap, financially solid, and profitable — compared to others in the same industry.</p>
+    </header>
+
+    <div class="controls">
+      <label>Minimum company size (billions $)
+        <input type="number" id="minCap" value="2" min="0.5" step="0.5" />
+      </label>
+      <label>Minimum balanced score (out of 100)
+        <input type="number" id="minScore" value="72" min="50" max="95" />
+      </label>
+      <label>Filter mode
+        <select id="strict">
+          <option value="1" selected>Only strong picks (no warning signs)</option>
+          <option value="0">Show everything scored</option>
+        </select>
+      </label>
+      <label>Sector
+        <select id="sectorFilter">
+          <option value="">All sectors</option>
+          {% for s in sectors %}
+          <option value="{{ s }}">{{ s }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="button" class="primary" id="runBtn">Refresh results</button>
+    </div>
+
+    <script id="boot-sectors" type="application/json">{{ sectors | tojson }}</script>
+
+    <div class="meta" id="meta">Loading…</div>
+    <div class="list" id="stockList"></div>
+
+    <details class="guide">
+      <summary>How we decide what “cheap” means (reference)</summary>
+      <table class="guide-table" id="guideTable"></table>
+    </details>
+  </div>
+
+  <script>
+    const stockList = document.getElementById("stockList");
+    const meta = document.getElementById("meta");
+    const runBtn = document.getElementById("runBtn");
+    let lastPayload = null;
+
+    function fmtMoney(v) {
+      if (v == null || Number.isNaN(v)) return "—";
+      return "$" + Number(v).toFixed(2);
+    }
+    function fmtB(v) {
+      if (v == null) return "—";
+      return "$" + (v / 1e9).toFixed(1) + " billion";
+    }
+    function fmtPct(v, digits = 1) {
+      if (v == null || Number.isNaN(v)) return "—";
+      return Number(v).toFixed(digits) + "%";
+    }
+    function fmtNum(v, digits = 1) {
+      if (v == null || Number.isNaN(v)) return "—";
+      return Number(v).toFixed(digits);
+    }
+
+    function esc(s) {
+      if (s == null) return "";
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function plainTicker(t) {
+      if (!t) return "";
+      const parts = String(t).split(":");
+      return parts.length > 1 ? parts[1] : t;
+    }
+
+    function cheaperText(discount, what) {
+      if (discount == null) return `No sector comparison for ${what}`;
+      if (discount > 5) return `${discount}% cheaper than typical ${what} in this sector`;
+      if (discount < -5) return `${Math.abs(discount)}% more expensive than typical ${what} in this sector`;
+      return `About in line with sector ${what}`;
+    }
+
+    function statusWord(s) {
+      if (s === "pass") return "Looks good";
+      if (s === "warn") return "Okay";
+      if (s === "fail") return "Concern";
+      return "No data";
+    }
+
+    function oneLineSummary(s) {
+      const parts = [];
+      if (s.industry) parts.push(s.industry);
+      else if (s.sector) parts.push(s.sector);
+      if (s.metrics.fcf_yield_pct != null && s.metrics.fcf_yield_pct >= 8)
+        parts.push("strong cash generation");
+      if (s.vs_sector.pe_discount_pct != null && s.vs_sector.pe_discount_pct > 10)
+        parts.push("trades below peers on earnings multiple");
+      return parts.join(" · ") || s.sector || "US listed stock";
+    }
+
+    function renderChecks(checks) {
+      const order = ["Valuation", "Balance Sheet", "Cash Flow", "Efficiency", "Growth", "Quality", "Sentiment"];
+      const byCat = {};
+      checks.forEach((c) => {
+        byCat[c.category] = byCat[c.category] || [];
+        byCat[c.category].push(c);
+      });
+      return order
+        .filter((cat) => byCat[cat])
+        .map(
+          (cat) => `
+        <h3 class="detail-title" style="margin-top:0.75rem">${esc(cat)}</h3>
+        ${byCat[cat]
+          .map(
+            (c) => `
+        <div class="check-row">
+          <div class="status-dot ${c.status}" title="${statusWord(c.status)}"></div>
+          <div class="check-text">
+            <strong>${esc(c.label)}</strong>
+            <span>${esc(c.detail)}</span>
+          </div>
+        </div>`
+          )
+          .join("")}`
+        )
+        .join("");
+    }
+
+    function renderPeers(sector) {
+      const rows = (lastPayload.leaders[sector] || []).map(l => `
+        <tr>
+          <td>${l.name || plainTicker(l.ticker)}</td>
+          <td>${fmtB(l.market_cap_basic)}</td>
+          <td>${fmtNum(l.price_earnings_ttm)}× earnings</td>
+          <td>${fmtPct(l.return_on_equity)} return on equity</td>
+        </tr>`).join("");
+      return `
+        <div class="peers">
+          <h3>Largest companies in the same sector (for context)</h3>
+          <table class="peers-table">
+            <thead><tr>
+              <th>Company</th><th>Size</th><th>Price vs earnings</th><th>Profitability</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    }
+
+    function aboutText(s) {
+      if (s.description && s.description.length > 10) return s.description;
+      const name = s.name || plainTicker(s.ticker);
+      const ind = s.industry || s.sector || "its industry";
+      return `${name} is a publicly traded US company in ${ind}. No full business description was returned by the data feed — check the company’s investor relations site for more detail.`;
+    }
+
+    window.toggleCard = function (id) {
+      const body = document.getElementById("body-" + id);
+      const chev = document.getElementById("chev-" + id);
+      if (!body) return;
+      const open = body.hidden;
+      body.hidden = !open;
+      if (chev) chev.textContent = open ? "▾ Hide details" : "▸ What does this company do?";
+    };
+
+    function renderStocks(stocks) {
+      stockList.innerHTML = stocks.map((s, i) => {
+        const m = s.metrics;
+        const peClass = s.vs_sector.pe_discount_pct > 5 ? "good" : s.vs_sector.pe_discount_pct < -5 ? "bad" : "";
+        return `
+        <article class="card">
+          <div class="card-head" onclick="toggleCard(${i})">
+            <div class="card-top">
+              <div>
+                <p class="company-name">${esc(s.name || plainTicker(s.ticker))} <span class="ticker">${esc(plainTicker(s.ticker))}</span></p>
+                <p class="tagline">${esc(oneLineSummary(s))}</p>
+              </div>
+              <div class="score-badge">
+                <span class="score-num">${fmtNum(s.score, 0)}</span>
+                balanced score
+                <span class="score-sub">Value ${fmtNum(s.value_score, 0)} · Quality ${fmtNum(s.quality_score, 0)}</span>
+              </div>
+            </div>
+            <div class="snapshots">
+              <div>
+                <span class="snap-label">Share price</span>
+                <span class="snap-val">${fmtMoney(s.close)}</span>
+              </div>
+              <div>
+                <span class="snap-label">Company size</span>
+                <span class="snap-val">${fmtB(s.market_cap_basic)}</span>
+              </div>
+              <div>
+                <span class="snap-label">Price vs profit (lower = cheaper)</span>
+                <span class="snap-val ${peClass}">${fmtNum(m.pe)}× <small class="${peClass}">${cheaperText(s.vs_sector.pe_discount_pct, "earnings multiple")}</small></span>
+              </div>
+              <div>
+                <span class="snap-label">Cash the business keeps (yield)</span>
+                <span class="snap-val">${fmtPct(m.fcf_yield_pct)}</span>
+              </div>
+              <div>
+                <span class="snap-label">Revenue growth (last year)</span>
+                <span class="snap-val">${fmtPct(m.rev_growth)}</span>
+              </div>
+            </div>
+            <div class="chevron" id="chev-${i}">▸ What does this company do?</div>
+          </div>
+          <div class="card-body" id="body-${i}" hidden>
+            <div class="about">
+              <h3>What this company does</h3>
+              <p>${esc(aboutText(s))}</p>
+            </div>
+            <p class="tagline" style="margin-top:0.75rem">
+              Sector: <strong>${s.sector || "—"}</strong>
+              ${s.industry ? ` · Industry: <strong>${s.industry}</strong>` : ""}
+              · Typical sector earnings multiple: <strong>${fmtNum(s.vs_sector.pe_median)}×</strong>
+            </p>
+            <div class="checks">
+              <h3>Checklist (Valuation vs business quality)</h3>
+              ${renderChecks(s.checks)}
+            </div>
+            ${renderPeers(s.sector)}
+          </div>
+        </article>`;
+      }).join("");
+    }
+
+    function fillSectorOptions(names) {
+      if (!names || !names.length) return;
+      const sel = document.getElementById("sectorFilter");
+      const keep = sel.value;
+      sel.innerHTML = '<option value="">All sectors</option>';
+      names.forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      });
+      if (keep && [...sel.options].some((o) => o.value === keep)) sel.value = keep;
+    }
+
+    async function loadSectors() {
+      const cap = document.getElementById("minCap").value;
+      try {
+        const res = await fetch(`/api/sectors?min_market_cap_b=${encodeURIComponent(cap)}`);
+        const data = JSON.parse(await res.text());
+        if (!res.ok || data.ok === false) throw new Error(data.error || "Could not load sectors");
+        fillSectorOptions(data.sectors);
+      } catch (e) {
+        console.warn("Sector list refresh failed:", e);
+      }
+    }
+
+    async function loadGuide() {
+      const res = await fetch("/api/checklist");
+      const rows = await res.json();
+      document.getElementById("guideTable").innerHTML = `
+        <thead><tr><th>Area</th><th>What we look at</th><th>Good sign</th><th>Warning sign</th></tr></thead>
+        <tbody>${rows.map(r => `
+          <tr>
+            <td>${r.category}</td>
+            <td>${r.metric}</td>
+            <td>${r.benchmark}</td>
+            <td style="color:var(--fail)">${r.red_flag}</td>
+          </tr>`).join("")}
+        </tbody>`;
+    }
+
+    async function runScreen() {
+      runBtn.disabled = true;
+      meta.textContent = "Scanning the market and comparing each stock to its sector…";
+      try {
+        const res = await fetch("/api/screen", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            min_market_cap_b: document.getElementById("minCap").value,
+            min_score: document.getElementById("minScore").value,
+            strict: document.getElementById("strict").value,
+            sector: document.getElementById("sectorFilter").value,
+            refresh: "1",
+          }),
+        });
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          meta.innerHTML = `<span class="err">Could not read server response. Try Refresh again. (${parseErr.message})</span>`;
+          stockList.innerHTML = "";
+          return;
+        }
+        if (!data.ok) {
+          meta.innerHTML = `<span class="err">${data.error || "Something went wrong"}</span>`;
+          stockList.innerHTML = "";
+          return;
+        }
+        lastPayload = data;
+        const m = data.meta;
+        if (m.sectors_available) fillSectorOptions(m.sectors_available);
+        const sectorNote = m.sector
+          ? ` · sector: <strong>${esc(m.sector)}</strong>`
+          : " · <strong>all sectors</strong>";
+        meta.innerHTML = `Scanned <strong>${m.universe}</strong> companies${sectorNote} · <strong>${m.matched}</strong> passed your filters · showing top <strong>${data.stocks.length}</strong> · ${m.elapsed_sec}s`;
+        renderStocks(data.stocks);
+      } catch (e) {
+        meta.innerHTML = `<span class="err">${e.message}</span>`;
+      } finally {
+        runBtn.disabled = false;
+      }
+    }
+
+    document.getElementById("minCap").addEventListener("change", () => loadSectors().then(runScreen));
+    document.getElementById("sectorFilter").addEventListener("change", runScreen);
+    runBtn.addEventListener("click", runScreen);
+    loadGuide();
+    try {
+      const boot = JSON.parse(document.getElementById("boot-sectors").textContent || "[]");
+      fillSectorOptions(boot);
+    } catch (_) {}
+    loadSectors().then(runScreen);
+  </script>
+</body>
+</html>

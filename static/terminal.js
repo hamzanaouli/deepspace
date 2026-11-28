@@ -1,0 +1,591 @@
+const SCAN_KEY = "deepspace_scan_v1";
+const FOCUS_KEY = "deepspace_focus_symbol";
+
+function fmtNum(n, digits = 1) {
+  if (n == null || Number.isNaN(n)) return "—";
+  return Number(n).toLocaleString(undefined, { maximumFractionDigits: digits });
+}
+
+function fmtCap(n) {
+  if (n == null) return "—";
+  const b = n / 1e9;
+  if (b >= 1) return `$${b.toFixed(1)}B`;
+  return `$${(n / 1e6).toFixed(0)}M`;
+}
+
+function tvExchangeSymbol(row) {
+  const t = row.ticker || "";
+  if (t.includes(":")) return t;
+  return `NASDAQ:${t}`;
+}
+
+function saveScan(payload) {
+  try {
+    sessionStorage.setItem(SCAN_KEY, JSON.stringify(payload));
+  } catch (_) {}
+}
+
+function loadScan() {
+  try {
+    const raw = sessionStorage.getItem(SCAN_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function setFocusSymbol(sym) {
+  sessionStorage.setItem(FOCUS_KEY, sym);
+}
+
+function getFocusSymbol() {
+  return sessionStorage.getItem(FOCUS_KEY) || "";
+}
+
+function findStock(scan, symbol) {
+  if (!scan?.stocks) return null;
+  const s = symbol.toUpperCase();
+  return scan.stocks.find((r) => {
+    const t = String(r.ticker || "");
+    return t.toUpperCase() === s || t.split(":").pop().toUpperCase() === s;
+  });
+}
+
+function signalClass(sig) {
+  const m = {
+    STRONG_BUY: "signal-strong",
+    BUY: "signal-buy",
+    WATCH: "signal-watch",
+    AVOID: "signal-avoid",
+    PASS: "signal-pass",
+  };
+  return m[sig] || "";
+}
+
+function drawSparkline(svg, values, w = 72, h = 22) {
+  if (!svg || !values?.length) return;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+  const pts = values.map((v, i) => {
+    const x = (i / (values.length - 1 || 1)) * w;
+    const y = h - ((v - min) / range) * (h - 2) - 1;
+    return `${x},${y}`;
+  });
+  svg.innerHTML = `<polyline fill="none" stroke="#6c9eff" stroke-width="1.5" points="${pts.join(" ")}" />`;
+}
+
+async function runScreen(params = {}) {
+  const body = {
+    mode: params.mode || "",
+    limit: params.limit ?? 500,
+    min_market_cap_b: params.min_market_cap_b ?? 2,
+    min_score: params.min_score ?? 72,
+    strict: params.strict ?? 1,
+    sector: params.sector ?? "",
+    refresh: params.refresh ? 1 : 0,
+  };
+  const res = await fetch("/api/screen", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return res.json();
+}
+
+function mountTradingView(containerId, symbol) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = "";
+  const sym = symbol.includes(":") ? symbol : `NASDAQ:${symbol}`;
+  const script = document.createElement("script");
+  script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+  script.async = true;
+  const deepBg = "#0a0e1a";
+  const grid = "rgba(42, 53, 88, 0.55)";
+  const up = "#089981";
+  const down = "#F23645";
+  script.innerHTML = JSON.stringify({
+    autosize: true,
+    symbol: sym,
+    interval: "D",
+    timezone: "America/New_York",
+    theme: "dark",
+    style: "1",
+    locale: "en",
+    allow_symbol_change: true,
+    support_host: "https://www.tradingview.com",
+    backgroundColor: deepBg,
+    gridColor: grid,
+    overrides: {
+      "paneProperties.background": deepBg,
+      "paneProperties.backgroundType": "solid",
+      "paneProperties.vertGridProperties.color": grid,
+      "paneProperties.horzGridProperties.color": grid,
+      "scalesProperties.textColor": "#9aa8c7",
+      "scalesProperties.lineColor": grid,
+      "mainSeriesProperties.candleStyle.upColor": up,
+      "mainSeriesProperties.candleStyle.downColor": down,
+      "mainSeriesProperties.candleStyle.borderUpColor": up,
+      "mainSeriesProperties.candleStyle.borderDownColor": down,
+      "mainSeriesProperties.candleStyle.wickUpColor": up,
+      "mainSeriesProperties.candleStyle.wickDownColor": down,
+      "mainSeriesProperties.volCandlesStyle.upColor": up,
+      "mainSeriesProperties.volCandlesStyle.downColor": down,
+    },
+  });
+  const wrap = document.createElement("div");
+  wrap.className = "tradingview-widget-container";
+  wrap.style.height = "100%";
+  wrap.style.width = "100%";
+  const inner = document.createElement("div");
+  inner.className = "tradingview-widget-container__widget";
+  inner.style.height = "100%";
+  wrap.appendChild(inner);
+  wrap.appendChild(script);
+  el.appendChild(wrap);
+}
+
+function wireCommandBar(inputId, onSymbol) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      const sym = input.value.trim().toUpperCase().replace(/^[^:]+:/, "");
+      if (sym) {
+        setFocusSymbol(sym);
+        onSymbol?.(sym);
+      }
+    }
+  });
+}
+
+function initDesk() {
+  const scan = loadScan();
+  const focus = getFocusSymbol() || scan?.stocks?.[0]?.ticker?.split(":").pop() || "AAPL";
+  const row = findStock(scan, focus) || scan?.stocks?.[0];
+
+  const setSymbol = (sym) => {
+    setFocusSymbol(sym);
+    window.location.href = `/desk?symbol=${encodeURIComponent(sym)}`;
+  };
+
+  wireCommandBar("cmd-symbol", setSymbol);
+
+  const urlSym = new URLSearchParams(window.location.search).get("symbol");
+  const activeSym = urlSym || focus;
+  const activeRow = findStock(scan, activeSym) || row;
+
+  if (!scan?.stocks?.length) {
+    const brief = document.getElementById("desk-brief");
+    if (brief) {
+      brief.innerHTML =
+        "<strong>No scan loaded.</strong> Open <a href='/screener'>Screener</a> and click <em>Run scan</em> " +
+        "(~30–90s). Desk heatmap, watchlist, and peer columns need that data.";
+    }
+  }
+
+  if (activeRow) {
+    document.getElementById("desk-symbol")?.replaceChildren(document.createTextNode(activeSym));
+    const bp = activeRow.buy_potential || {};
+    document.getElementById("kpi-score")?.replaceChildren(document.createTextNode(fmtNum(activeRow.score, 0)));
+    document.getElementById("kpi-value")?.replaceChildren(document.createTextNode(fmtNum(activeRow.value_score, 0)));
+    document.getElementById("kpi-quality")?.replaceChildren(document.createTextNode(fmtNum(activeRow.quality_score, 0)));
+    const sigEl = document.getElementById("kpi-signal");
+    if (sigEl) {
+      sigEl.textContent = bp.label || "—";
+      sigEl.className = "value " + signalClass(bp.signal);
+    }
+    const brief = document.getElementById("desk-brief");
+    if (brief) {
+      brief.innerHTML = `<strong>${activeRow.name || activeSym}</strong> — ${bp.thesis || ""} ` +
+        `Headline ${fmtNum(activeRow.score)} (value ${fmtNum(activeRow.value_score)}, quality ${fmtNum(activeRow.quality_score)}).`;
+    }
+  }
+
+  const list = document.getElementById("watchlist");
+  if (list && scan?.stocks) {
+    list.innerHTML = "";
+    scan.stocks.slice(0, 24).forEach((s, i) => {
+      const sym = String(s.ticker || "").split(":").pop();
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="sym">${sym}</span><svg class="sparkline" id="sp-${i}"></svg>` +
+        `<span>${fmtNum(s.score, 0)}</span>`;
+      li.onclick = () => setSymbol(sym);
+      list.appendChild(li);
+    });
+    const syms = scan.stocks.slice(0, 24).map((s) => String(s.ticker || "").split(":").pop());
+    fetch(`/api/sparklines?symbols=${encodeURIComponent(syms.join(","))}`)
+      .then((r) => r.json())
+      .then((payload) => {
+        const map = payload.sparklines || {};
+        syms.forEach((sym, i) => {
+          const series = map[sym.toUpperCase()];
+          if (series?.length) drawSparkline(document.getElementById(`sp-${i}`), series);
+        });
+      })
+      .catch(() => {});
+  }
+
+  const heat = document.getElementById("heat-body");
+  if (heat && scan?.stocks) {
+    heat.innerHTML = "";
+    scan.stocks.slice(0, 12).forEach((s) => {
+      const sym = String(s.ticker || "").split(":").pop();
+      const m = s.metrics || {};
+      const vs = s.vs_sector || {};
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<th>${sym}</th>` +
+        `<td class="${m.pe < 20 ? "cell-good" : m.pe > 35 ? "cell-bad" : "cell-neutral"}">${fmtNum(m.pe)}</td>` +
+        `<td class="${m.peg < 1.2 ? "cell-good" : "cell-neutral"}">${fmtNum(m.peg)}</td>` +
+        `<td class="${m.roe > 15 ? "cell-good" : "cell-neutral"}">${fmtNum(m.roe)}</td>` +
+        `<td class="${vs.pe_discount_pct > 0 ? "cell-good" : "cell-bad"}">${fmtNum(vs.pe_discount_pct)}%</td>`;
+      tr.onclick = () => setSymbol(sym);
+      tr.style.cursor = "pointer";
+      heat.appendChild(tr);
+    });
+  }
+
+  const tvSym = activeRow?.ticker ? String(activeRow.ticker) : activeSym;
+  mountTradingView("tv-chart", tvSym);
+
+  fetch(`/api/company/${encodeURIComponent(activeSym)}/intel`)
+    .then((r) => r.json())
+    .then((intel) => {
+      const el = document.getElementById("intel-brief-desk");
+      const outEl = document.getElementById("desk-outlook");
+      if (el && intel.executive_brief) el.textContent = intel.executive_brief;
+      renderOutlook(outEl, intel.deterministic_outlook);
+    })
+    .catch(() => {});
+}
+
+function renderOutlook(container, outlook) {
+  if (!container || !outlook) return;
+  const lines = [outlook.summary_text || outlook.summary_paragraph || ""];
+  const neg = outlook.negative_drivers || [];
+  if (neg.length && !String(lines[0]).includes("What lowered")) {
+    lines.push("\nDrivers that hurt the rating:");
+    neg.forEach((n) => lines.push(`• ${n.text}`));
+  }
+  if (outlook.rule_trace?.length) {
+    lines.push("\n" + outlook.rule_trace.join("\n"));
+  }
+  container.textContent = lines.filter(Boolean).join("\n");
+  container.classList.toggle("outlook-bad", ["AVOID", "PASS"].includes(outlook.signal?.signal));
+}
+
+function fmtPct(n) {
+  if (n == null || Number.isNaN(n)) return "—";
+  const v = Number(n);
+  const cls = v >= 0 ? "good" : "bad";
+  return `<span class="${cls}">${v >= 0 ? "+" : ""}${v.toFixed(2)}%</span>`;
+}
+
+function renderScreenerTable(stocks, tbody) {
+  tbody.innerHTML = "";
+  (stocks || []).forEach((s, idx) => {
+    const sym = String(s.ticker || "").split(":").pop();
+    const bp = s.buy_potential || {};
+    const ch = s.change_pct != null ? s.change_pct : s.metrics?.change_pct;
+    const tr = document.createElement("tr");
+    tr.className = "row-link";
+    tr.innerHTML =
+      `<td>${idx + 1}</td>` +
+      `<td class="sym">${sym}</td>` +
+      `<td>${fmtPct(ch)}</td>` +
+      `<td>${fmtNum(s.close, 2)}</td>` +
+      `<td>${fmtNum(s.score, 0)}</td>` +
+      `<td>${fmtNum(s.value_score, 0)}</td>` +
+      `<td>${fmtNum(s.quality_score, 0)}</td>` +
+      `<td class="${signalClass(bp.signal)}">${bp.label || ""}</td>` +
+      `<td>${s.sector || ""}</td>` +
+      `<td>${fmtCap(s.market_cap_basic)}</td>`;
+    tr.onclick = () => {
+      setFocusSymbol(sym);
+      window.location.href = `/intel?symbol=${encodeURIComponent(sym)}`;
+    };
+    tbody.appendChild(tr);
+  });
+}
+
+function renderSectorHeatmap(stocks) {
+  const el = document.getElementById("sector-heatmap");
+  if (!el || !stocks?.length) return;
+  const buckets = {};
+  stocks.forEach((s) => {
+    const sec = s.sector || "Other";
+    if (!buckets[sec]) buckets[sec] = { sum: 0, n: 0 };
+    const ch = s.change_pct != null ? s.change_pct : 0;
+    buckets[sec].sum += ch;
+    buckets[sec].n += 1;
+  });
+  el.innerHTML = "";
+  Object.entries(buckets)
+    .sort((a, b) => b[1].n - a[1].n)
+    .slice(0, 16)
+    .forEach(([sec, b]) => {
+      const avg = b.n ? b.sum / b.n : 0;
+      const cell = document.createElement("div");
+      cell.className = "heat-cell " + (avg >= 0.3 ? "cell-good" : avg <= -0.3 ? "cell-bad" : "cell-neutral");
+      cell.title = `${sec}: avg day ${avg.toFixed(2)}% (${b.n} names)`;
+      cell.textContent = `${sec.slice(0, 12)} ${avg >= 0 ? "+" : ""}${avg.toFixed(1)}%`;
+      el.appendChild(cell);
+    });
+}
+
+function initScreener() {
+  const sectorEl = document.getElementById("filter-sector");
+  const runBtn = document.getElementById("run-scan");
+  const lbBtn = document.getElementById("run-leaderboard");
+  const statusEl = document.getElementById("scan-status");
+  const tbody = document.getElementById("results-body");
+
+  fetch("/api/sectors")
+    .then((r) => r.json())
+    .then((data) => {
+      (data.sectors || []).forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        sectorEl?.appendChild(opt);
+      });
+    })
+    .catch(() => {});
+
+  async function doScan() {
+    runBtn.disabled = true;
+    statusEl.textContent = "Scanning TradingView universe…";
+    const payload = await runScreen({
+      min_market_cap_b: parseFloat(document.getElementById("filter-cap").value),
+      min_score: parseFloat(document.getElementById("filter-score").value),
+      strict: document.getElementById("filter-strict").checked ? 1 : 0,
+      sector: sectorEl?.value || "",
+      refresh: true,
+    });
+    saveScan(payload);
+    statusEl.textContent = `Value scan: ${payload.meta?.matched ?? 0} names in ${payload.meta?.elapsed_sec ?? "?"}s`;
+    renderScreenerTable(payload.stocks, tbody);
+    renderSectorHeatmap(payload.stocks);
+    runBtn.disabled = false;
+  }
+
+  async function doLeaderboard(refresh = false) {
+    if (lbBtn) lbBtn.disabled = true;
+    statusEl.textContent = "Loading top 500 by market cap (scoring each)…";
+    const payload = await runScreen({ mode: "leaderboard", limit: 500, refresh: refresh || true });
+    saveScan(payload);
+    statusEl.textContent = `Top ${payload.stocks?.length ?? 0} loaded in ${payload.meta?.elapsed_sec ?? "?"}s`;
+    renderScreenerTable(payload.stocks, tbody);
+    renderSectorHeatmap(payload.stocks);
+    if (lbBtn) lbBtn.disabled = false;
+  }
+
+  runBtn?.addEventListener("click", doScan);
+  lbBtn?.addEventListener("click", () => doLeaderboard(true));
+  const cached = loadScan();
+  if (cached?.stocks?.length && cached?.meta?.mode === "leaderboard") {
+    statusEl.textContent = `Showing cached top ${cached.stocks.length}`;
+    renderScreenerTable(cached.stocks, tbody);
+    renderSectorHeatmap(cached.stocks);
+  } else {
+    doLeaderboard(true);
+  }
+}
+
+function initIntelPage() {
+  const sym = new URLSearchParams(window.location.search).get("symbol") || getFocusSymbol() || "AAPL";
+  wireCommandBar("cmd-symbol", (s) => {
+    window.location.href = `/intel?symbol=${encodeURIComponent(s)}`;
+  });
+  const grid = document.getElementById("cat-grid");
+  const brief = document.getElementById("intel-brief");
+  const metricsBody = document.getElementById("metrics-body");
+  const flagsPanel = document.getElementById("flags-panel");
+  const trendCharts = document.getElementById("trend-charts");
+
+  fetch(`/api/company/${encodeURIComponent(sym)}/intel`)
+    .then((r) => r.json())
+    .then((data) => {
+      if (brief) brief.textContent = data.executive_brief || "";
+      renderOutlook(document.getElementById("outlook-panel"), data.deterministic_outlook);
+      grid.innerHTML = "";
+      (data.categories || []).forEach((c) => {
+        const div = document.createElement("div");
+        div.className = "cat-card";
+        div.innerHTML = `<h4>${c.title}</h4>` +
+          `<div class="cat-score">${fmtNum(c.score, 0)}</div>` +
+          `<p class="brief-box">${c.band} — ${c.brief}</p>`;
+        grid.appendChild(div);
+      });
+      const hs = data.headline_scores || {};
+      document.getElementById("hs-bq")?.replaceChildren(document.createTextNode(fmtNum(hs.business_quality, 0)));
+      document.getElementById("hs-gr")?.replaceChildren(document.createTextNode(fmtNum(hs.growth_sustainability, 0)));
+      document.getElementById("hs-val")?.replaceChildren(document.createTextNode(fmtNum(hs.valuation, 0)));
+
+      if (metricsBody) {
+        metricsBody.innerHTML = "";
+        (data.structured_metrics || [])
+          .filter((m) => m.value != null || m.status === "unavailable")
+          .slice(0, 40)
+          .forEach((m) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML =
+              `<th>${m.metric}</th>` +
+              `<td>${m.value != null ? fmtNum(m.value) : "—"}</td>` +
+              `<td>${m.trend || ""}</td>` +
+              `<td>${m.source || ""}</td>` +
+              `<td>${m.status || ""}</td>`;
+            metricsBody.appendChild(tr);
+          });
+      }
+      if (flagsPanel) {
+        const red = (data.red_flags_panel || []).map((x) => `⚠ ${x}`).join("\n");
+        const opp = (data.opportunities_panel || []).map((x) => `▲ ${x}`).join("\n");
+        flagsPanel.textContent = [red, opp].filter(Boolean).join("\n\n");
+      }
+      if (trendCharts) {
+        trendCharts.innerHTML = "<p class=\"brief-box\">Loading charts from SQLite…</p>";
+        fetch(`/api/company/${encodeURIComponent(sym)}/charts`)
+          .then((r) => r.json())
+          .then((bundle) => {
+            if (typeof mountIntelCharts === "function") mountIntelCharts(bundle);
+            else if (trendCharts) trendCharts.textContent = "Chart library failed to load.";
+          })
+          .catch(() => {
+            if (trendCharts) trendCharts.textContent = "Could not load chart data.";
+          });
+      }
+    });
+
+  const hlCoinInput = document.getElementById("hl-coin");
+  if (hlCoinInput && !hlCoinInput.value) hlCoinInput.value = sym;
+
+  let hlTimer = null;
+
+  function renderObRow(side, r) {
+    const row = document.createElement("div");
+    row.className = "ob-row";
+    row.innerHTML =
+      `<span class="ob-depth" style="width:${r.depth_pct || 0}%"></span>` +
+      `<span>${fmtNum(r.px, 2)}</span>` +
+      `<span>${fmtNum(r.sz, 3)}</span>` +
+      `<span>${fmtNum(r.total_notional, 0)}</span>`;
+    side.appendChild(row);
+  }
+
+  function renderHlBook(data) {
+    const asksEl = document.getElementById("hl-asks");
+    const bidsEl = document.getElementById("hl-bids");
+    const spreadEl = document.getElementById("hl-spread");
+    const labelEl = document.getElementById("hl-coin-label");
+    const midEl = document.getElementById("hl-mid");
+    if (!data?.ok) {
+      if (spreadEl) spreadEl.textContent = data?.error || "No book";
+      return;
+    }
+    if (labelEl) labelEl.textContent = data.coin;
+    if (midEl) {
+      midEl.textContent =
+        data.best_bid != null && data.best_ask != null
+          ? `${fmtNum(data.best_bid, 2)} / ${fmtNum(data.best_ask, 2)}`
+          : "—";
+    }
+    if (asksEl) {
+      asksEl.innerHTML = "";
+      (data.asks || []).forEach((r) => renderObRow(asksEl, r));
+    }
+    if (bidsEl) {
+      bidsEl.innerHTML = "";
+      (data.bids || []).forEach((r) => renderObRow(bidsEl, r));
+    }
+    if (spreadEl) {
+      spreadEl.textContent =
+        data.spread != null
+          ? `Spread ${fmtNum(data.spread, 4)} (${fmtNum(data.spread_pct, 3)}%)`
+          : "Spread —";
+    }
+  }
+
+  async function fetchHlBook() {
+    const coin = hlCoinInput?.value.trim() || sym;
+    const res = await fetch(`/api/hyperliquid/${encodeURIComponent(coin)}`);
+    const data = await res.json();
+    renderHlBook(data);
+  }
+
+  function syncHlLive() {
+    if (hlTimer) clearInterval(hlTimer);
+    hlTimer = null;
+    const live = document.getElementById("hl-live")?.checked;
+    if (live) {
+      hlTimer = setInterval(fetchHlBook, 2500);
+    }
+  }
+
+  hlCoinInput?.addEventListener("change", () => {
+    fetchHlBook();
+  });
+  document.getElementById("hl-live")?.addEventListener("change", syncHlLive);
+  fetchHlBook();
+  syncHlLive();
+}
+
+function initResearch() {
+  let sym = new URLSearchParams(window.location.search).get("symbol") || getFocusSymbol() || "AAPL";
+  const symInput = document.getElementById("research-symbol");
+  if (symInput) symInput.value = sym;
+  const log = document.getElementById("chat-log");
+  const input = document.getElementById("chat-input");
+  const send = document.getElementById("chat-send");
+  let context = null;
+  const history = [];
+
+  function appendMsg(role, text) {
+    const div = document.createElement("div");
+    div.className = `bubble ${role}`;
+    div.textContent = text;
+    log?.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    history.push({ role, content: text });
+  }
+
+  async function loadIntel(symbol) {
+    sym = symbol;
+    setFocusSymbol(symbol);
+    log.innerHTML = "";
+    history.length = 0;
+    const res = await fetch(`/api/company/${encodeURIComponent(sym)}/intel`);
+    context = await res.json();
+    appendMsg("assistant", context.executive_brief || "Intel loaded.");
+  }
+
+  document.getElementById("research-load")?.addEventListener("click", () => {
+    const s = (symInput?.value || sym).trim().toUpperCase();
+    if (s) loadIntel(s);
+  });
+
+  loadIntel(sym);
+
+  send?.addEventListener("click", async () => {
+    const content = input.value.trim();
+    if (!content) return;
+    appendMsg("user", content);
+    input.value = "";
+    const res = await fetch("/api/research/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ symbol: sym, messages: history, context }),
+    });
+    const data = await res.json();
+    appendMsg("assistant", data.reply || data.error || "No response.");
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const page = document.body.dataset.page;
+  if (page === "desk") initDesk();
+  if (page === "screener") initScreener();
+  if (page === "intel") initIntelPage();
+  if (page === "research") initResearch();
+});
