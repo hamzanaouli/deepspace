@@ -1,16 +1,16 @@
 :root {
-  --bg0: #0a0e1a;
-  --bg1: #12182a;
-  --bg2: #1a2240;
-  --border: #2a3558;
-  --text: #e8ecf7;
-  --muted: #9aa8c7;
-  --accent: #6c9eff;
-  --good: #3dd68c;
-  --bad: #ff6b7a;
-  --warn: #ffb347;
-  --block-green: #1a5c45;
-  --block-blue: #1a3d6c;
+  --bg0: #030305;
+  --bg1: #0a0a0c;
+  --bg2: #141416;
+  --border: #2e2e32;
+  --text: #f5f5f5;
+  --muted: #a3a3a3;
+  --accent: #ffffff;
+  --good: #e7e7e7;
+  --bad: #8a8a8a;
+  --warn: #c4c4c4;
+  --block-green: #1a1a1a;
+  --block-blue: #1f1f1f;
   --mono: "Consolas", "Cascadia Mono", "Segoe UI Mono", monospace;
   --sans: "Segoe UI", system-ui, sans-serif;
 }
@@ -23,7 +23,16 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  background: var(--bg0);
+  background-color: var(--bg0);
+  background-image:
+    radial-gradient(ellipse 90% 55% at 50% -15%, rgba(255, 255, 255, 0.09), transparent 58%),
+    radial-gradient(1.2px 1.2px at 12% 22%, rgba(255, 255, 255, 0.55), transparent),
+    radial-gradient(1px 1px at 78% 18%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1px 1px at 44% 68%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1.5px 1.5px at 88% 72%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 22% 84%, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(255, 255, 255, 0.04), transparent);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--sans);
   font-size: 13px;
@@ -49,14 +58,17 @@ a:hover {
   align-items: center;
   gap: 1rem;
   padding: 0.45rem 0.75rem;
-  background: linear-gradient(180deg, #151c32, var(--bg1));
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
 
 .brand {
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   color: var(--accent);
+  text-transform: uppercase;
+  font-size: 12px;
 }
 
 .nav-links {
@@ -352,8 +364,8 @@ a:hover {
 
 .btn.primary {
   background: var(--accent);
-  color: #0a0e1a;
-  border-color: var(--accent);
+  color: #050505;
+  border-color: #e5e5e5;
   font-weight: 600;
 }
 
@@ -573,8 +585,8 @@ a:hover {
 
 .bubble.user {
   align-self: flex-end;
-  background: var(--accent);
-  color: #0a0e1a;
+  background: #f5f5f5;
+  color: #0a0a0a;
 }
 
 .bubble.assistant {
@@ -638,17 +650,87 @@ a:hover {
 }
 
 .outlook-panel {
-  white-space: pre-wrap;
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.5;
   margin-top: 0.5rem;
-  padding: 0.5rem;
-  border-left: 3px solid var(--accent);
-  background: rgba(10, 14, 26, 0.8);
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
 }
 
-.outlook-panel .outlook-bad {
-  color: var(--bad);
+.outlook-panel.outlook-bad {
+  border-color: #52525b;
+}
+
+.outlook-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.outlook-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+.outlook-badge.is-bad {
+  background: #1a1a1a;
+  color: var(--text);
+}
+
+.outlook-badge.is-ok {
+  background: #f5f5f5;
+  color: #0a0a0a;
+}
+
+.outlook-title {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.outlook-scores {
+  margin: 0.15rem 0;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.outlook-scores.muted {
+  color: var(--muted);
+}
+
+.outlook-section {
+  margin: 0.55rem 0 0.25rem;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.outlook-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--text);
+}
+
+.outlook-list li {
+  margin: 0.2rem 0;
+}
+
+.outlook-rule {
+  margin: 0.55rem 0 0;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
 }
 
 .chart-host {
@@ -821,7 +903,7 @@ a:hover {
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border);
   align-items: flex-start;
-  background: linear-gradient(180deg, rgba(108, 158, 255, 0.08), transparent);
+  background: rgba(0, 0, 0, 0.45);
 }
 
 .agent-avatar {
@@ -831,11 +913,16 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
-  color: #0a0e1a;
-  background: var(--accent);
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--border);
   flex-shrink: 0;
-  font-weight: 700;
+}
+
+.agent-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .agent-name {
@@ -856,9 +943,9 @@ a:hover {
   padding: 0.2rem 0.5rem;
   border-radius: 999px;
   font-size: 10px;
-  background: rgba(108, 158, 255, 0.15);
-  color: var(--accent);
-  border: 1px solid rgba(108, 158, 255, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  border: 1px solid var(--border);
 }
 
 .agent-thread .agent-turn {
@@ -878,13 +965,19 @@ a:hover {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: var(--accent);
-  color: #0a0e1a;
-  font-size: 12px;
+  background: #000;
+  border: 1px solid var(--border);
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.turn-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .model-add-row {

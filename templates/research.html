@@ -41,7 +41,9 @@
   </aside>
   <section class="chat-main panel research-agent-panel">
     <div class="agent-header">
-      <div class="agent-avatar" aria-hidden="true">◆</div>
+      <div class="agent-avatar" aria-hidden="true">
+        <img src="{{ url_for('static', filename='agent-logo.png') }}" alt="" width="40" height="40" />
+      </div>
       <div class="agent-meta">
         <strong class="agent-name">DeepSpace Research Agent</strong>
         <p class="agent-tagline">Fundamental intel, scores, and assessment are preloaded. Ask for deep dives, peer context, or a news-backed outlook.</p>
