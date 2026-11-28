@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import urllib.error
 import urllib.request
 from typing import Any
 
@@ -77,8 +78,23 @@ def fetch_l2_book(coin: str) -> dict[str, Any]:
         return {"ok": False, "error": "coin required"}
     try:
         raw = _post({"type": "l2Book", "coin": coin})
+    except urllib.error.HTTPError:
+        return {
+            "ok": False,
+            "coin": coin,
+            "supported": False,
+            "error": "Not listed on trade.xyz perpetuals (or book unavailable).",
+        }
     except Exception as exc:
-        return {"ok": False, "coin": coin, "error": str(exc)}
+        err = str(exc)
+        if "500" in err or "404" in err:
+            return {
+                "ok": False,
+                "coin": coin,
+                "supported": False,
+                "error": "Not listed on trade.xyz perpetuals (or book unavailable).",
+            }
+        return {"ok": False, "coin": coin, "supported": False, "error": err}
 
     levels = raw.get("levels") or [[], []]
     bids_raw, asks_raw = levels[0], levels[1]
@@ -88,6 +104,14 @@ def fetch_l2_book(coin: str) -> dict[str, Any]:
     asks.sort(key=lambda x: -x["px"])
     bids = _enrich_side(bids_raw, reverse_cum=False)
     bids.sort(key=lambda x: -x["px"])
+
+    if not bids and not asks:
+        return {
+            "ok": False,
+            "coin": coin,
+            "supported": False,
+            "error": "No trade.xyz order book for this symbol.",
+        }
 
     best_bid = bids[0]["px"] if bids else None
     best_ask = asks[-1]["px"] if asks else None

@@ -539,9 +539,15 @@ function initIntelPage() {
     const labelEl = document.getElementById("hl-coin-label");
     const midEl = document.getElementById("hl-mid");
     if (!data?.ok) {
-      if (spreadEl) spreadEl.textContent = data?.error || "No book";
+      const msg =
+        data?.supported === false
+          ? data?.error || "Not on trade.xyz perpetuals."
+          : data?.error || "No book";
+      if (spreadEl) spreadEl.textContent = msg;
       const imbEl = document.getElementById("hl-imbalance");
       if (imbEl) imbEl.innerHTML = "";
+      if (asksEl) asksEl.innerHTML = "";
+      if (bidsEl) bidsEl.innerHTML = "";
       return;
     }
     if (labelEl) labelEl.textContent = data.coin;
