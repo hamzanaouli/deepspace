@@ -136,9 +136,7 @@ def deterministic_outlook(
     if sig in ("AVOID", "PASS") and negatives:
         summary_lines.append("What lowered the rating:")
         for n in negatives[:8]:
-            summary_lines.append(f"  • [{n['source']}] {n['text']}")
-    if rule_trace:
-        summary_lines.append(rule_trace[0])
+            summary_lines.append(f"  • {n['text']}")
     if positives and sig not in ("AVOID",):
         summary_lines.append("Supporting strengths:")
         for p in positives[:5]:

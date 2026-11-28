@@ -3,6 +3,7 @@ const FOCUS_KEY = "deepspace_focus_symbol";
 const OPENAI_KEY = "deepspace_openai_key";
 const OPENAI_MODEL_KEY = "deepspace_openai_model";
 const LLM_STORE_KEY = "deepspace_llm_v1";
+const AGENT_LOGO_URL = "/static/agent-logo.png";
 
 const LLM_PROVIDER_META = {
   openai: { label: "OpenAI", models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"], baseUrl: "" },
@@ -321,19 +322,59 @@ function initDesk() {
     .catch(() => {});
 }
 
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function renderOutlook(container, outlook) {
   if (!container || !outlook) return;
-  const lines = [outlook.summary_text || outlook.summary_paragraph || ""];
-  const neg = outlook.negative_drivers || [];
-  if (neg.length && !String(lines[0]).includes("What lowered")) {
-    lines.push("\nDrivers that hurt the rating:");
-    neg.forEach((n) => lines.push(`• ${n.text}`));
+  const sig = outlook.signal?.signal || outlook.signal?.label || "WATCH";
+  const label = outlook.signal?.label || sig;
+  const thesis = outlook.signal?.thesis || "";
+  const bad = ["AVOID", "PASS"].includes(String(sig).toUpperCase());
+  container.classList.toggle("outlook-bad", bad);
+
+  const hs = outlook.headline_scores || {};
+  const scoreLine =
+    `Headline ${fmtNum(outlook.headline, 0)} · Value ${fmtNum(outlook.value_score, 0)} · Quality ${fmtNum(outlook.quality_score, 0)}`;
+  const lensLine =
+    `Business ${fmtNum(hs.business_quality, 0)} · Growth ${fmtNum(hs.growth_sustainability, 0)} · Valuation ${fmtNum(hs.valuation, 0)}`;
+
+  const negatives = outlook.negative_drivers || [];
+  const positives = outlook.positive_drivers || [];
+  const rules = [...new Set((outlook.rule_trace || []).filter(Boolean))];
+  const ruleLine = rules.length ? rules[rules.length - 1] : "";
+
+  let html =
+    `<header class="outlook-head">` +
+    `<span class="outlook-badge ${bad ? "is-bad" : "is-ok"}">${escHtml(sig)}</span>` +
+    `<span class="outlook-title">${escHtml(label)}${thesis ? ` — ${escHtml(thesis)}` : ""}</span>` +
+    `</header>` +
+    `<p class="outlook-scores">${escHtml(scoreLine)}</p>` +
+    `<p class="outlook-scores muted">${escHtml(lensLine)}</p>`;
+
+  if (negatives.length) {
+    html += `<p class="outlook-section">What lowered the rating</p><ul class="outlook-list">`;
+    negatives.slice(0, 8).forEach((n) => {
+      html += `<li>${escHtml(n.text)}</li>`;
+    });
+    html += `</ul>`;
   }
-  if (outlook.rule_trace?.length) {
-    lines.push("\n" + outlook.rule_trace.join("\n"));
+  if (positives.length && !bad) {
+    html += `<p class="outlook-section">Strengths</p><ul class="outlook-list strengths">`;
+    positives.slice(0, 5).forEach((p) => {
+      html += `<li>${escHtml(p.text)}</li>`;
+    });
+    html += `</ul>`;
   }
-  container.textContent = lines.filter(Boolean).join("\n");
-  container.classList.toggle("outlook-bad", ["AVOID", "PASS"].includes(outlook.signal?.signal));
+  if (ruleLine) {
+    html += `<p class="outlook-rule">${escHtml(ruleLine)}</p>`;
+  }
+  container.innerHTML = html;
 }
 
 function fmtPct(n) {
@@ -760,8 +801,13 @@ function initResearch() {
     if (role === "assistant") {
       const av = document.createElement("div");
       av.className = "turn-avatar";
-      av.textContent = "◆";
       av.setAttribute("aria-hidden", "true");
+      const img = document.createElement("img");
+      img.src = AGENT_LOGO_URL;
+      img.alt = "";
+      img.width = 28;
+      img.height = 28;
+      av.appendChild(img);
       turn.appendChild(av);
     }
     const bubble = document.createElement("div");
