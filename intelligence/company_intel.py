@@ -8,7 +8,7 @@ from typing import Any
 from buy_signal import buy_potential
 from outlook import deterministic_outlook
 from intelligence.framework import FRAMEWORK_SECTIONS, SCORE_BANDS
-from intelligence.metric_registry import REGISTRY, metric_record
+from intelligence.fundamentals import structured_metrics_list
 from intelligence.trends import yfinance_trends
 
 _INTEL_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
@@ -171,6 +171,7 @@ def _yf_snapshot(symbol: str) -> dict[str, Any]:
         return {
             "available": True,
             "symbol": sym,
+            "info": info,
             "longName": info.get("longName") or info.get("shortName"),
             "website": info.get("website"),
             "employees": info.get("fullTimeEmployees"),
@@ -182,54 +183,6 @@ def _yf_snapshot(symbol: str) -> dict[str, Any]:
         }
     except Exception as exc:
         return {"available": False, "reason": str(exc)}
-
-
-def _structured_metrics(scan_row: dict[str, Any] | None, trends: dict) -> list[dict]:
-    m = (scan_row or {}).get("metrics") or {}
-    vs = (scan_row or {}).get("vs_sector") or {}
-    out: list[dict] = []
-    mapping = {
-        "revenue_growth_yoy": (m.get("rev_growth"), "percent", "Revenue vs prior year."),
-        "gross_margin": (m.get("gross_margin"), "percent", "Gross profit / revenue."),
-        "operating_margin": (m.get("op_margin"), "percent", "Operating income / revenue."),
-        "roe": (m.get("roe"), "percent", "Return on equity."),
-        "roic": (m.get("roic"), "percent", "Return on invested capital."),
-        "fcf_yield": (m.get("fcf_yield_pct"), "percent", "Free cash flow / market cap."),
-        "pe_ttm": (m.get("pe"), "ratio", "Price / earnings TTM."),
-        "forward_pe": (m.get("fwd_pe"), "ratio", "Forward P/E."),
-        "peg": (m.get("peg"), "ratio", "PEG ratio."),
-        "ev_ebitda": (m.get("ev_ebitda"), "ratio", "EV / EBITDA."),
-        "pb": (m.get("pb"), "ratio", "Price / book."),
-        "debt_to_equity": (m.get("de"), "ratio", "Leverage vs equity."),
-        "revenue_cagr_3y": (trends.get("revenue_cagr_3y"), "percent", "3-year revenue CAGR."),
-        "revenue_cagr_5y": (trends.get("revenue_cagr_5y"), "percent", "5-year revenue CAGR."),
-    }
-    for mid, (val, unit, meaning) in mapping.items():
-        trend = trends.get("revenue_trend") if "revenue" in mid else "unknown"
-        out.append(
-            metric_record(
-                mid,
-                float(val) if val is not None else None,
-                unit=unit,
-                trend=trend if val is not None else "unknown",
-                industry_percentile=vs.get("pe_discount_pct") if mid == "pe_ttm" else None,
-                source="tradingview" if mid in m or mid in ("pe_ttm", "peg") else "yfinance",
-                meaning=meaning,
-            )
-        )
-    for reg in REGISTRY:
-        if reg["id"] in mapping:
-            continue
-        out.append(
-            metric_record(
-                reg["id"],
-                None,
-                unit=reg.get("unit", ""),
-                status="unavailable",
-                meaning=reg["label"],
-            )
-        )
-    return out
 
 
 def _flags_and_opportunities(scan_row: dict | None, trends: dict) -> dict[str, list[str]]:
@@ -264,7 +217,7 @@ def build_company_intel(
     yf = _yf_snapshot(symbol)
     trends = yfinance_trends(symbol)
     cats = _category_scores(scan_row)
-    metrics = _structured_metrics(scan_row, trends)
+    metrics = structured_metrics_list(scan_row, trends, yf)
     flags_opp = _flags_and_opportunities(scan_row, trends)
     headlines = _headline_scores(scan_row)
     bp = buy_potential(
@@ -295,7 +248,7 @@ def build_company_intel(
         "historical_trends": trends,
         "red_flags_panel": flags_opp["red_flags"],
         "opportunities_panel": flags_opp["opportunities"],
-        "yfinance": yf,
+        "yfinance": {k: v for k, v in yf.items() if k != "info"},
         "provenance": {
             "scanner": "tradingview-screener",
             "charts": "tradingview-widget",
