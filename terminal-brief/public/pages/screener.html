@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Screener — DEEPSPACE TERMINAL</title>
+  <link rel="stylesheet" href="/static/terminal.css" />
+  
+</head>
+<body data-page="screener">
+  <div class="terminal-chrome">
+    <header class="top-bar">
+      <a href="/screener" class="brand" style="text-decoration:none">DEEPSPACE TERMINAL</a>
+      <nav class="nav-links">
+        <a href="/screener" class="active">Screener</a>
+        <a href="/desk" class="">Desk</a>
+        <a href="/intel" class="">Intel</a>
+        <a href="/research" class="">Research</a>
+        <a href="/reference" class="">Reference</a>
+        <a href="/docs" class="">Docs</a>
+        <a href="https://deep.space" target="_blank" rel="noopener">deep.space</a>
+      </nav>
+      <div class="cmd-wrap">
+        <input id="cmd-symbol" class="cmd-input cmd-symbol-input" type="text" placeholder="Ticker or name — Enter" autocomplete="off" spellcheck="false" />
+        <button id="cmd-go" type="button" class="btn btn-soft cmd-go-btn" title="Load symbol">Go</button>
+      </div>
+    </header>
+    <div class="status-bar">
+      <span>Local: <strong>127.0.0.1:8765</strong></span>
+      <span>Ready</span>
+    </div>
+    <main class="main-pad">
+      
+<div class="screener-layout screener-wide">
+  <aside class="panel filters">
+    <h3 style="margin-top:0">Universe</h3>
+    <p class="brief-box">Top 500 US equities by market cap load automatically. Click any row for Intel + Research.</p>
+    <label for="filter-cap">Min market cap (B USD) — value scan</label>
+    <input id="filter-cap" type="number" value="2" min="0.1" step="0.5" />
+    <label for="filter-score">Min headline score — value scan</label>
+    <input id="filter-score" type="number" value="72" min="0" max="100" />
+    <label for="filter-sector">Sector</label>
+    <select id="filter-sector">
+      <option value="">All sectors</option>
+    </select>
+    <label class="filters-check"><input id="filter-strict" type="checkbox" checked /> Strict quality gates</label>
+    <div class="btn-stack">
+      <button id="run-leaderboard" class="btn btn-soft" type="button">Refresh top 500</button>
+      <button id="run-scan" class="btn btn-soft" type="button">Run value scan</button>
+    </div>
+    <p id="scan-status" class="brief-box" style="margin-top:0.75rem">Loading top 500…</p>
+  </aside>
+  <section class="panel screener-main">
+    <div class="panel-head"><span>Top 500 — price &amp; scores</span></div>
+    <div class="panel-body">
+      <div id="sector-heatmap" class="heatmap-strip" aria-label="Sector day change heatmap"></div>
+      <div class="table-scroll">
+        <table class="results-table" id="results-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Symbol</th>
+              <th>Day %</th>
+              <th>Price</th>
+              <th>Score</th>
+              <th>Value</th>
+              <th>Quality</th>
+              <th>Signal</th>
+              <th>Sector</th>
+              <th>Cap</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+    </main>
+  </div>
+  <script src="/static/terminal.js"></script>
+  
+</body>
+</html>

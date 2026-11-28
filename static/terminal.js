@@ -37,14 +37,9 @@ const LLM_PROVIDER_META = {
     ],
   },
   local: {
-    label: "Local",
-    baseUrl: "http://127.0.0.1:11434/v1",
-    models: [
-      { id: "llama3.2", label: "Llama 3.2" },
-      { id: "llama3.1", label: "Llama 3.1" },
-      { id: "mistral", label: "Mistral" },
-      { id: "qwen2.5", label: "Qwen 2.5" },
-    ],
+    label: "Local (Ollama)",
+    baseUrl: "http://127.0.0.1:11434",
+    models: [],
   },
 };
 
@@ -820,7 +815,68 @@ function initResearch() {
 
   function syncBaseUrlVisibility(prov) {
     const baseWrap = document.getElementById("llm-base-wrap");
-    if (baseWrap) baseWrap.style.display = prov === "local" ? "block" : "none";
+    const explainer = document.getElementById("ollama-explainer");
+    const ollamaRefresh = document.getElementById("ollama-refresh");
+    const ollamaStatus = document.getElementById("ollama-model-status");
+    const isLocal = prov === "local";
+    if (baseWrap) baseWrap.style.display = isLocal ? "block" : "none";
+    if (explainer) explainer.hidden = !isLocal;
+    if (ollamaRefresh) ollamaRefresh.style.display = isLocal ? "block" : "none";
+    if (ollamaStatus) ollamaStatus.style.display = isLocal ? "block" : "none";
+  }
+
+  async function refreshOllamaModels(selectedId) {
+    const statusEl = document.getElementById("ollama-model-status");
+    const base = (baseInput?.value || "").trim();
+    const qs = base ? `?base_url=${encodeURIComponent(base)}` : "";
+    if (statusEl) statusEl.textContent = "Reading installed models from Ollama…";
+    try {
+      const res = await fetch(`/api/ollama/models${qs}`);
+      const data = await res.json();
+      agentDbg(
+        "terminal.js:initResearch",
+        "ollama_models",
+        { ok: data.ok, count: data.count, root: data.root_url, err: data.error || null },
+        "H5"
+      );
+      if (!modelSel) return;
+      modelSel.innerHTML = "";
+      if (!data.ok) {
+        if (statusEl) statusEl.textContent = data.error || "Could not reach Ollama.";
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "(connect Ollama first)";
+        modelSel.appendChild(opt);
+        return;
+      }
+      const list = data.models || [];
+      if (!list.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "(none installed — run ollama pull …)";
+        modelSel.appendChild(opt);
+      } else {
+        list.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m.id;
+          opt.textContent = m.label;
+          modelSel.appendChild(opt);
+        });
+      }
+      const pick =
+        (selectedId && list.some((m) => m.id === selectedId) && selectedId) ||
+        list[0]?.id ||
+        "";
+      if (pick) modelSel.value = pick;
+      if (statusEl) {
+        statusEl.textContent = list.length
+          ? `${list.length} installed at ${data.root_url}`
+          : `Ollama at ${data.root_url} — no models yet. Run ollama pull <name>.`;
+      }
+      persistModelSelection();
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Ollama list failed: ${err}`;
+    }
   }
 
   function fillModelDropdown(prov, selected) {
@@ -857,7 +913,8 @@ function initResearch() {
     const configured = !needsKey || !!envStatusPayload.providers?.[prov]?.configured;
     if (modelNeedsKey) {
       if (!needsKey) {
-        modelNeedsKey.textContent = "Local Ollama — no API key required.";
+        modelNeedsKey.textContent =
+          "Local Ollama — server URL is only host/port; pick an installed model name below.";
         modelNeedsKey.className = "settings-hint model-needs-key ok";
       } else if (configured) {
         modelNeedsKey.textContent = `${meta.label} — API key found in .env.`;
@@ -905,26 +962,40 @@ function initResearch() {
   }
 
   function loadActiveFromStorage() {
-    let saved = { provider: "local", model: "llama3.2" };
+    let saved = { provider: "local", model: "" };
     try {
       const raw = sessionStorage.getItem(LLM_ACTIVE_KEY);
       if (raw) saved = { ...saved, ...JSON.parse(raw) };
     } catch (_) {}
     if (providerSel) providerSel.value = saved.provider || "local";
     syncBaseUrlVisibility(providerSel.value);
-    fillModelDropdown(saved.provider || "local", saved.model);
     if (baseInput && saved.base_url) baseInput.value = saved.base_url;
-    persistModelSelection();
+    if ((saved.provider || providerSel?.value) === "local") {
+      refreshOllamaModels(saved.model);
+    } else {
+      fillModelDropdown(saved.provider || "openai", saved.model);
+      persistModelSelection();
+    }
   }
 
   providerSel?.addEventListener("change", () => {
-    fillModelDropdown(providerSel.value);
-    syncBaseUrlVisibility(providerSel.value);
-    persistModelSelection();
+    const prov = providerSel.value;
+    syncBaseUrlVisibility(prov);
+    if (prov === "local") refreshOllamaModels();
+    else {
+      fillModelDropdown(prov);
+      persistModelSelection();
+    }
   });
   modelSel?.addEventListener("change", persistModelSelection);
   modelCustom?.addEventListener("change", persistModelSelection);
-  baseInput?.addEventListener("change", persistModelSelection);
+  baseInput?.addEventListener("change", () => {
+    if (providerSel?.value === "local") refreshOllamaModels(readActiveModel().model);
+    else persistModelSelection();
+  });
+  document.getElementById("ollama-refresh")?.addEventListener("click", () => {
+    refreshOllamaModels(readActiveModel().model || modelSel?.value);
+  });
 
   envSaveBtn?.addEventListener("click", async () => {
     const keys = {};
@@ -992,7 +1063,7 @@ function initResearch() {
     const lines = [
       `I've preloaded the full intelligence bundle for ${sym}: framework categories, structured metrics, red flags, opportunities, and our desk assessment.`,
       `Desk scores — quality ${fmtNum(hs.business_quality, 0)}, growth ${fmtNum(hs.growth_sustainability, 0)}, valuation ${fmtNum(hs.valuation, 0)}. Signal: ${signal}.`,
-      "Ask me to stress-test the thesis, compare peers, or run a web outlook pass (toggle headlines in the sidebar). I'll follow the DeepSpace research harness — evidence first, no invented numbers.",
+      "Ask e.g. “Do research — is this a good buy?” and I'll pull desk JSON plus a web consensus pass (analyst tone, tier-1 headlines, earnings/risk narrative) before answering.",
       context?.executive_brief || "",
     ].filter(Boolean);
     appendMsg("assistant", lines.join("\n\n"));
@@ -1093,9 +1164,18 @@ function initResearch() {
     document.getElementById("agent-thinking")?.remove();
   }
 
+  function userWantsWebConsensus(text) {
+    return /do\s+research(?:\s+and|\s+on)?|research\s+(?:on|into|whether|and)|good\s+buy|worth\s+buying|should\s+i\s+buy|consensus|analyst|buy\s+or\s+sell|investment\s+thesis/i.test(
+      text || ""
+    );
+  }
+
   async function sendChat() {
     const content = input?.value.trim();
     if (!content || !send) return;
+    if (userWantsWebConsensus(content) && webResearch && !webResearch.checked) {
+      webResearch.checked = true;
+    }
     send.disabled = true;
     appendMsg("user", content);
     input.value = "";
@@ -1115,6 +1195,7 @@ function initResearch() {
         provider: llm.provider,
         model: llm.model,
         web: Boolean(body.web_research),
+        web_intent: userWantsWebConsensus(content),
       },
       "H4"
     );
@@ -1127,7 +1208,13 @@ function initResearch() {
       });
       const data = await res.json();
       hideThinking();
-      appendMsg("assistant", data.reply || data.error || "No response.");
+      let reply = data.reply || data.error || "No response.";
+      const meta = data.meta || {};
+      if (meta.web_pass_used && meta.headline_count) {
+        const trig = meta.web_pass_trigger === "intent" ? "research phrasing" : "consensus toggle";
+        reply = `Sources: desk JSON + ${meta.headline_count} live headlines (${trig}).\n\n${reply}`;
+      }
+      appendMsg("assistant", reply);
     } catch (err) {
       hideThinking();
       appendMsg("assistant", `Chat failed: ${err}`);

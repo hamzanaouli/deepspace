@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
-from intelligence.web_outlook import fetch_news_outlook
+from intelligence.research_intent import user_wants_consensus_pass
+from intelligence.web_consensus import fetch_consensus_research, format_consensus_block
 
 _FALLBACK = """You are the DEEPSPACE TERMINAL research agent.
 Use ONLY provided JSON. Mark missing data unavailable. No buy/sell orders."""
@@ -20,15 +23,29 @@ def _system_prompt() -> str:
     return _FALLBACK
 
 
+def _last_user_text(messages: list[dict[str, str]]) -> str:
+    for m in reversed(messages):
+        if m.get("role") == "user":
+            return str(m.get("content", ""))
+    return ""
+
+
 def _build_messages(
     messages: list[dict[str, str]],
     context: dict[str, Any],
     *,
     web_research: bool,
     symbol: str,
-) -> tuple[str, list[dict[str, str]]]:
+) -> tuple[str, list[dict[str, str]], dict[str, Any]]:
     system = _system_prompt()
     ctx_text = json.dumps(context, default=str)[:120_000]
+    last_user = _last_user_text(messages)
+    use_web = web_research or user_wants_consensus_pass(last_user)
+    meta: dict[str, Any] = {
+        "web_pass_used": use_web,
+        "web_pass_trigger": "checkbox" if web_research else ("intent" if use_web else "none"),
+        "headline_count": 0,
+    }
     blocks = [
         system,
         (
@@ -37,21 +54,18 @@ def _build_messages(
             "deterministic_outlook. Start from that evidence. When asked for opinion, "
             "state thesis, risks, and what would change your view."
         ),
+        (
+            "When the user asks for research, whether something is a good buy, consensus, "
+            "or street view, you MUST use the web consensus block (when provided) plus JSON. "
+            "Separate: (1) desk/fundamental evidence from JSON, (2) headline/street narrative "
+            "from articles, (3) your synthesis — explicitly flag conflicts. Never invent figures."
+        ),
         f"Company intel JSON:\n{ctx_text}",
     ]
-    if web_research:
-        news = fetch_news_outlook(symbol)
-        if news.get("items"):
-            lines = [f"- {it['title']}" for it in news["items"][:8]]
-            blocks.append(
-                "Public news headline pass (unverified narrative — cross-check vs JSON):\n"
-                + "\n".join(lines)
-            )
-        else:
-            blocks.append(
-                "Web outlook requested but headline fetch returned no items. "
-                "Reason from JSON only and say news pass was empty."
-            )
+    if use_web:
+        news = fetch_consensus_research(symbol)
+        meta["headline_count"] = news.get("count") or len(news.get("items") or [])
+        blocks.append(format_consensus_block(news))
     system_text = "\n\n".join(blocks)
 
     api_messages: list[dict[str, str]] = []
@@ -60,7 +74,7 @@ def _build_messages(
         if role not in ("user", "assistant"):
             role = "user"
         api_messages.append({"role": role, "content": str(m.get("content", ""))[:8000]})
-    return system_text, api_messages
+    return system_text, api_messages, meta
 
 
 def _chat_openai_compatible(
@@ -88,8 +102,78 @@ def _chat_openai_compatible(
             temperature=0.25,
             max_tokens=2500,
         )
-        text = resp.choices[0].message.content or ""
+        msg = resp.choices[0].message
+        text = (msg.content or "").strip()
+        if not text:
+            reasoning = (getattr(msg, "reasoning", None) or "").strip()
+            if reasoning:
+                text = reasoning[-6000:].strip()
+        if not text:
+            return {
+                "ok": False,
+                "error": (
+                    "Model returned an empty reply (common with Ollama thinking models over /v1). "
+                    "Use Local provider (native Ollama), pick qwen2.5-coder, or disable thinking in Ollama."
+                ),
+            }
         return {"ok": True, "mode": "openai_compatible", "reply": text, "provider": kwargs.get("base_url") or "openai"}
+    except Exception as exc:
+        msg = str(exc)
+        low = msg.lower()
+        if "not found" in low and "model" in low:
+            msg = (
+                f"Ollama does not have model «{model}». "
+                "In Research → Model, use «Refresh from Ollama» and pick an installed name, "
+                "or run `ollama pull <model>` in a terminal."
+            )
+        return {"ok": False, "error": msg}
+
+
+def _chat_ollama_native(
+    system: str,
+    messages: list[dict[str, str]],
+    *,
+    model: str,
+    base_url: str | None,
+) -> dict[str, Any]:
+    from intelligence.env_config import resolve_ollama_base_url
+
+    root = resolve_ollama_base_url(base_url).rstrip("/")
+    if root.endswith("/v1"):
+        root = root[:-3]
+    chat_url = f"{root}/api/chat"
+    ollama_messages: list[dict[str, str]] = [
+        {"role": "system", "content": system[:48_000]},
+    ]
+    for m in messages:
+        role = m.get("role", "user")
+        if role not in ("user", "assistant"):
+            role = "user"
+        ollama_messages.append({"role": role, "content": str(m.get("content", ""))[:8000]})
+    payload = {
+        "model": model,
+        "messages": ollama_messages,
+        "stream": False,
+        "think": False,
+        "options": {"temperature": 0.25, "num_predict": 2048},
+    }
+    try:
+        req = urllib.request.Request(
+            chat_url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "User-Agent": "DEEPSPACE-TERMINAL/1.0"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=300) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        text = (data.get("message") or {}).get("content") or ""
+        text = str(text).strip()
+        if not text:
+            return {"ok": False, "error": "Ollama returned empty content. Try qwen2.5-coder or a larger model."}
+        return {"ok": True, "mode": "ollama_native", "reply": text, "provider": root}
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")[:400]
+        return {"ok": False, "error": f"Ollama HTTP {exc.code}: {body}"}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
 
@@ -140,7 +224,7 @@ def research_chat(
     model = (model or os.environ.get("OPENAI_MODEL", "gpt-4o-mini")).strip()
     symbol = symbol or str(context.get("symbol") or context.get("ticker") or "AAPL")
 
-    system, api_messages = _build_messages(
+    system, api_messages, build_meta = _build_messages(
         messages, context, web_research=web_research, symbol=symbol.split(":")[-1]
     )
 
@@ -163,8 +247,13 @@ def research_chat(
             ),
         }
 
+    def _with_meta(result: dict[str, Any]) -> dict[str, Any]:
+        if result.get("ok"):
+            result["meta"] = {**(result.get("meta") or {}), **build_meta}
+        return result
+
     if provider == "anthropic":
-        return _chat_anthropic(system, api_messages, api_key=key, model=model)
+        return _with_meta(_chat_anthropic(system, api_messages, api_key=key, model=model))
 
     resolved_base = (base_url or "").strip() or None
     if provider == "deepseek" and not resolved_base:
@@ -174,13 +263,18 @@ def research_chat(
 
         resolved_base = resolve_ollama_base_url(resolved_base)
 
-    if provider in ("openai", "deepseek", "local", ""):
-        return _chat_openai_compatible(
-            system,
-            api_messages,
-            api_key=key if provider != "local" else (key or "ollama"),
-            model=model,
-            base_url=resolved_base if provider in ("deepseek", "local") else None,
+    if provider == "local":
+        return _with_meta(_chat_ollama_native(system, api_messages, model=model, base_url=resolved_base))
+
+    if provider in ("openai", "deepseek", ""):
+        return _with_meta(
+            _chat_openai_compatible(
+                system,
+                api_messages,
+                api_key=key,
+                model=model,
+                base_url=resolved_base if provider == "deepseek" else None,
+            )
         )
 
     return {"ok": False, "error": f"Unknown provider: {provider}"}

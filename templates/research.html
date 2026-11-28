@@ -22,17 +22,23 @@
           <option value="deepseek">DeepSeek</option>
           <option value="local">Local (Ollama)</option>
         </select>
-        <label class="field-label" for="llm-model">Model</label>
-        <select id="llm-model" class="cmd-input"></select>
-        <label class="field-label field-optional" for="llm-model-custom">Custom model ID (optional)</label>
-        <input id="llm-model-custom" class="cmd-input field-optional" type="text" placeholder="e.g. llama3.2:latest" />
+        <p class="settings-hint ollama-explainer" id="ollama-explainer" hidden>
+          <strong>Two different fields:</strong> the server URL is only host + port (where Ollama listens).
+          The model is which pulled model Ollama runs — pick from your machine, not a cloud model name.
+        </p>
         <div id="llm-base-wrap">
-          <label class="field-label" for="llm-base-url">Ollama base URL</label>
-          <input id="llm-base-url" class="cmd-input" type="text" placeholder="http://127.0.0.1:11434/v1" />
-          <p class="settings-hint">Used when provider is Local. Not an API key.</p>
+          <label class="field-label" for="llm-base-url">Ollama server (host &amp; port)</label>
+          <input id="llm-base-url" class="cmd-input" type="text" placeholder="http://127.0.0.1:11434" />
+          <p class="settings-hint">Default port is 11434. No API key. We add <code>/v1</code> for the chat API automatically.</p>
         </div>
+        <label class="field-label" for="llm-model">Installed model (from Ollama)</label>
+        <select id="llm-model" class="cmd-input"></select>
+        <button id="ollama-refresh" class="btn btn-soft side-btn" type="button">Refresh from Ollama</button>
+        <p id="ollama-model-status" class="settings-status"></p>
+        <label class="field-label field-optional" for="llm-model-custom">Or type model name</label>
+        <input id="llm-model-custom" class="cmd-input field-optional" type="text" placeholder="e.g. llama3.2:latest" />
         <p id="llm-status" class="settings-status">Select a provider and model — chat uses this immediately.</p>
-        <label class="settings-check"><input id="web-research" type="checkbox" /> Web outlook pass (headlines)</label>
+        <label class="settings-check"><input id="web-research" type="checkbox" checked /> Include web consensus (headlines + analyst tone — also auto on “good buy” / “do research”)</label>
       </section>
 
       <section class="settings-block settings-api-keys">
@@ -77,7 +83,7 @@
     <div class="chat-main-inner">
       <div id="chat-log" class="chat-log chatgpt agent-thread"></div>
       <div class="chat-input-row chatgpt-input">
-        <textarea id="chat-input" rows="2" placeholder="Ask the agent to research, stress-test the thesis, or summarize risks…"></textarea>
+        <textarea id="chat-input" rows="2" placeholder="e.g. Do research — is this a good buy? (auto web consensus + desk JSON)"></textarea>
         <button id="chat-send" class="btn btn-soft chat-send-btn" type="button">Send</button>
       </div>
     </div>

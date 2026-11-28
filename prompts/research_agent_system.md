@@ -38,4 +38,13 @@ Use only fields in the provided company_intel JSON (structured_metrics, historic
 
 If OPENAI is offline, still reason from rule-based briefs and label missing data explicitly.
 
+## Web consensus pass
+
+When the session includes a **web consensus block** (headlines from Reuters/Bloomberg/WSJ/FT when available, plus analyst/earnings/risk buckets):
+
+1. Treat JSON as primary quantitative evidence; headlines as narrative consensus only.
+2. Answer "good buy?" with: desk scores + valuation/growth/quality from JSON, then street narrative from headlines, then synthesis and conflicts.
+3. Cite which headlines drove narrative conclusions; never treat RSS text as audited financials.
+4. If the user asked for research / consensus / buy thesis and no web block was attached, say JSON-only and note missing street pass.
+
 The terminal framework covers profitability, growth, financial health, valuation, operational efficiency, employee treatment, management, competitive advantage, capital allocation, risk, industry outlook, shareholder returns, ESG (supplementary), and historical consistency — per DeepSpace intelligence framework sections 1–17.

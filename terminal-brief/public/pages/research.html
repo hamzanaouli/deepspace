@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Research — DEEPSPACE TERMINAL</title>
+  <link rel="stylesheet" href="/static/terminal.css" />
+  
+</head>
+<body data-page="research">
+  <div class="terminal-chrome">
+    <header class="top-bar">
+      <a href="/screener" class="brand" style="text-decoration:none">DEEPSPACE TERMINAL</a>
+      <nav class="nav-links">
+        <a href="/screener" class="">Screener</a>
+        <a href="/desk" class="">Desk</a>
+        <a href="/intel" class="">Intel</a>
+        <a href="/research" class="active">Research</a>
+        <a href="/reference" class="">Reference</a>
+        <a href="/docs" class="">Docs</a>
+        <a href="https://deep.space" target="_blank" rel="noopener">deep.space</a>
+      </nav>
+      <div class="cmd-wrap">
+        <input id="cmd-symbol" class="cmd-input cmd-symbol-input" type="text" placeholder="Ticker or name — Enter" autocomplete="off" spellcheck="false" />
+        <button id="cmd-go" type="button" class="btn btn-soft cmd-go-btn" title="Load symbol">Go</button>
+      </div>
+    </header>
+    <div class="status-bar">
+      <span>Local: <strong>127.0.0.1:8765</strong></span>
+      <span>Ready</span>
+    </div>
+    <main class="main-pad">
+      
+<div class="chat-layout research-layout">
+  <aside class="chat-side panel research-settings">
+    <div class="panel-head"><span>Setup</span></div>
+    <div class="panel-body research-side-scroll">
+      <section class="settings-block">
+        <h4 class="settings-title">Symbol</h4>
+        <input id="research-symbol" class="cmd-input" type="text" placeholder="e.g. MSFT" />
+        <button id="research-load" class="btn btn-soft side-btn" type="button">Reload intel</button>
+      </section>
+
+      <section class="settings-block">
+        <h4 class="settings-title">Model</h4>
+        <p id="model-needs-key" class="settings-hint model-needs-key"></p>
+        <label class="field-label" for="llm-provider">Provider</label>
+        <select id="llm-provider" class="cmd-input">
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="local">Local (Ollama)</option>
+        </select>
+        <p class="settings-hint ollama-explainer" id="ollama-explainer" hidden>
+          <strong>Two different fields:</strong> the server URL is only host + port (where Ollama listens).
+          The model is which pulled model Ollama runs — pick from your machine, not a cloud model name.
+        </p>
+        <div id="llm-base-wrap">
+          <label class="field-label" for="llm-base-url">Ollama server (host &amp; port)</label>
+          <input id="llm-base-url" class="cmd-input" type="text" placeholder="http://127.0.0.1:11434" />
+          <p class="settings-hint">Default port is 11434. No API key. We add <code>/v1</code> for the chat API automatically.</p>
+        </div>
+        <label class="field-label" for="llm-model">Installed model (from Ollama)</label>
+        <select id="llm-model" class="cmd-input"></select>
+        <button id="ollama-refresh" class="btn btn-soft side-btn" type="button">Refresh from Ollama</button>
+        <p id="ollama-model-status" class="settings-status"></p>
+        <label class="field-label field-optional" for="llm-model-custom">Or type model name</label>
+        <input id="llm-model-custom" class="cmd-input field-optional" type="text" placeholder="e.g. llama3.2:latest" />
+        <p id="llm-status" class="settings-status">Select a provider and model — chat uses this immediately.</p>
+        <label class="settings-check"><input id="web-research" type="checkbox" checked /> Include web consensus (headlines + analyst tone — also auto on “good buy” / “do research”)</label>
+      </section>
+
+      <section class="settings-block settings-api-keys">
+        <h4 class="settings-title">API Keys</h4>
+        <p class="settings-hint">
+          Keys are written only to <code id="env-path-label">.env</code> in this project folder.
+          They are <strong>never</strong> stored in SQLite or echoed in chat.
+        </p>
+        <p class="settings-hint env-var-legend">
+          <code>DEEPSPACE_OPENAI_API_KEY</code>,
+          <code>DEEPSPACE_ANTHROPIC_API_KEY</code>,
+          <code>DEEPSPACE_DEEPSEEK_API_KEY</code>,
+          <code>DEEPSPACE_OLLAMA_BASE_URL</code> (optional)
+        </p>
+        <label class="field-label" for="env-openai">OpenAI</label>
+        <input id="env-openai" class="cmd-input api-key-masked" type="password" placeholder="Paste once, then Save to .env" autocomplete="off" spellcheck="false" data-env-key="DEEPSPACE_OPENAI_API_KEY" />
+        <p id="env-openai-status" class="settings-status env-key-status">In .env: —</p>
+        <label class="field-label" for="env-anthropic">Anthropic</label>
+        <input id="env-anthropic" class="cmd-input api-key-masked" type="password" placeholder="Paste once, then Save to .env" autocomplete="off" data-env-key="DEEPSPACE_ANTHROPIC_API_KEY" />
+        <p id="env-anthropic-status" class="settings-status env-key-status">In .env: —</p>
+        <label class="field-label" for="env-deepseek">DeepSeek</label>
+        <input id="env-deepseek" class="cmd-input api-key-masked" type="password" placeholder="Paste once, then Save to .env" autocomplete="off" data-env-key="DEEPSPACE_DEEPSEEK_API_KEY" />
+        <p id="env-deepseek-status" class="settings-status env-key-status">In .env: —</p>
+        <label class="field-label" for="env-ollama-url">Ollama base URL (optional)</label>
+        <input id="env-ollama-url" class="cmd-input" type="text" placeholder="http://127.0.0.1:11434" data-env-key="DEEPSPACE_OLLAMA_BASE_URL" />
+        <button id="env-save-btn" class="btn btn-soft side-btn" type="button">Save to .env</button>
+        <p id="env-save-status" class="settings-status"></p>
+      </section>
+    </div>
+  </aside>
+  <section class="chat-main panel research-agent-panel">
+    <div class="agent-header">
+      <div class="agent-avatar" aria-hidden="true">
+        <img src="/static/agent-logo.png" alt="" width="40" height="40" />
+      </div>
+      <div class="agent-meta">
+        <strong class="agent-name">DeepSpace Research Agent</strong>
+        <p class="agent-tagline">Fundamental intel, scores, and assessment are preloaded. Ask for deep dives, peer context, or a news-backed outlook.</p>
+        <p id="agent-preload-status" class="agent-chip">Loading…</p>
+      </div>
+    </div>
+    <div class="chat-main-inner">
+      <div id="chat-log" class="chat-log chatgpt agent-thread"></div>
+      <div class="chat-input-row chatgpt-input">
+        <textarea id="chat-input" rows="2" placeholder="e.g. Do research — is this a good buy? (auto web consensus + desk JSON)"></textarea>
+        <button id="chat-send" class="btn btn-soft chat-send-btn" type="button">Send</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+    </main>
+  </div>
+  <script src="/static/terminal.js"></script>
+  
+</body>
+</html>

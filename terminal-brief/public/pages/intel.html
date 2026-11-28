@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Intel — DEEPSPACE TERMINAL</title>
+  <link rel="stylesheet" href="/static/terminal.css" />
+  
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+
+</head>
+<body data-page="intel">
+  <div class="terminal-chrome">
+    <header class="top-bar">
+      <a href="/screener" class="brand" style="text-decoration:none">DEEPSPACE TERMINAL</a>
+      <nav class="nav-links">
+        <a href="/screener" class="">Screener</a>
+        <a href="/desk" class="">Desk</a>
+        <a href="/intel" class="active">Intel</a>
+        <a href="/research" class="">Research</a>
+        <a href="/reference" class="">Reference</a>
+        <a href="/docs" class="">Docs</a>
+        <a href="https://deep.space" target="_blank" rel="noopener">deep.space</a>
+      </nav>
+      <div class="cmd-wrap">
+        <input id="cmd-symbol" class="cmd-input cmd-symbol-input" type="text" placeholder="Ticker or name — Enter" autocomplete="off" spellcheck="false" />
+        <button id="cmd-go" type="button" class="btn btn-soft cmd-go-btn" title="Load symbol">Go</button>
+      </div>
+    </header>
+    <div class="status-bar">
+      <span>Local: <strong>127.0.0.1:8765</strong></span>
+      <span>Ready</span>
+    </div>
+    <main class="main-pad">
+      
+<div class="intel-grid intel-wide">
+  <aside class="panel">
+    <div class="panel-head"><span>Overview</span></div>
+    <div class="panel-body">
+      <p class="brief-box">Business quality: <strong id="hs-bq">—</strong></p>
+      <p class="brief-box">Growth sustainability: <strong id="hs-gr">—</strong></p>
+      <p class="brief-box">Valuation: <strong id="hs-val">—</strong></p>
+      <p id="intel-brief" class="brief-box"></p>
+      <div id="outlook-panel" class="outlook-panel brief-box"></div>
+      <hr style="border-color:var(--border)" />
+      <h4 style="margin:0.5rem 0">Order book</h4>
+      <p class="brief-box ob-market-note">Live <a href="https://trade.xyz" target="_blank" rel="noopener">trade.xyz</a> perpetual (24/7 crypto — Hyperliquid xyz). Not the cash equity tape.</p>
+      <input id="hl-coin" class="cmd-input" type="text" placeholder="Symbol (e.g. AAPL)" />
+      <label class="brief-box" style="font-size:11px"><input id="hl-live" type="checkbox" checked /> Live</label>
+      <div id="hl-book" class="hl-book">
+        <div class="ob-toolbar">
+          <span id="hl-coin-label">—</span>
+          <span id="hl-mid" class="ob-mid">—</span>
+        </div>
+        <div class="ob-head"><span>Price</span><span>Size</span><span>Total (USDC)</span></div>
+        <div id="hl-asks" class="ob-side ob-asks"></div>
+        <div id="hl-spread" class="ob-spread">Spread —</div>
+        <div id="hl-bids" class="ob-side ob-bids"></div>
+        <div id="hl-imbalance" class="ob-imbalance" aria-live="polite"></div>
+      </div>
+    </div>
+  </aside>
+  <section class="panel">
+    <div class="panel-head"><span>Intelligence framework</span></div>
+    <div class="panel-body">
+      <div id="cat-grid" class="cat-cards"></div>
+      <h4 style="margin:1rem 0 0.5rem">Structured metrics</h4>
+      <table class="heat-table">
+        <thead><tr><th>Metric</th><th>Value</th><th>Trend</th><th>Status</th></tr></thead>
+        <tbody id="metrics-body"></tbody>
+      </table>
+      <h4 style="margin:1rem 0 0.5rem">Red flags and opportunities</h4>
+      <div id="flags-panel" class="brief-box"></div>
+      <h4 style="margin:1rem 0 0.5rem">Historical series</h4>
+      <div id="trend-charts" class="trend-charts charts-grid"></div>
+    </div>
+  </section>
+</div>
+
+    </main>
+  </div>
+  <script src="/static/terminal.js"></script>
+  
+<script src="/static/charts.js"></script>
+
+</body>
+</html>

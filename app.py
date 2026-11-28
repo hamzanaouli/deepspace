@@ -17,6 +17,7 @@ from intelligence.metric_registry import registry_for_api
 from intelligence.chart_series import build_chart_bundle
 from intelligence.sparklines import sparklines_for_symbols
 from intelligence.env_config import ENV_VARS, env_status, merge_env_updates, provider_needs_api_key, reload_env, resolve_api_key
+from intelligence.ollama_client import list_ollama_models
 from research_agent import research_chat
 from screener_logic import ScreenParams, list_sectors, lookup_stock, run_leaderboard, run_screen, sanitize_for_json
 
@@ -218,6 +219,25 @@ def api_company_intel(symbol: str):
     return safe_json_response(payload)
 
 
+@app.route("/api/ollama/models", methods=["GET"])
+def api_ollama_models():
+    base = str(request.args.get("base_url") or "").strip() or None
+    result = list_ollama_models(base)
+    _agent_log(
+        "app.py:api_ollama_models",
+        "ollama_tags",
+        {
+            "ok": result.get("ok"),
+            "count": result.get("count", 0),
+            "root": result.get("root_url"),
+            "error": (result.get("error") or "")[:120] if not result.get("ok") else None,
+        },
+        "H5",
+    )
+    status = 200 if result.get("ok") else 503
+    return safe_json_response(result, status=status)
+
+
 @app.route("/api/settings/env", methods=["GET", "POST"])
 def api_settings_env():
     if request.method == "GET":
@@ -267,7 +287,16 @@ def api_research_chat():
     api_key = str(llm.get("api_key") or data.get("openai_api_key") or "").strip() or None
     if not api_key:
         api_key = resolve_api_key(provider) or None
-    web_research = str(data.get("web_research", "0")).lower() in ("1", "true", "yes")
+    from intelligence.research_intent import user_wants_consensus_pass
+
+    web_flag = str(data.get("web_research", "0")).lower() in ("1", "true", "yes")
+    last_user = ""
+    for m in reversed(messages):
+        if isinstance(m, dict) and m.get("role") == "user":
+            last_user = str(m.get("content", ""))
+            break
+    web_intent = user_wants_consensus_pass(last_user)
+    web_research = web_flag or web_intent
     _agent_log(
         "app.py:api_research_chat",
         "chat_request",
@@ -277,6 +306,8 @@ def api_research_chat():
             "has_env_key": bool(api_key) if provider_needs_api_key(provider) else True,
             "needs_key": provider_needs_api_key(provider),
             "web_research": web_research,
+            "web_flag": web_flag,
+            "web_intent": web_intent,
             "msg_count": len(messages),
         },
         "H4",
@@ -290,6 +321,18 @@ def api_research_chat():
         base_url=base_url,
         web_research=web_research,
         symbol=symbol,
+    )
+    reply_len = len(str(result.get("reply") or ""))
+    _agent_log(
+        "app.py:api_research_chat",
+        "chat_result",
+        {
+            "ok": result.get("ok"),
+            "mode": result.get("mode"),
+            "reply_len": reply_len,
+            "error": (str(result.get("error") or ""))[:200] if not result.get("ok") or not reply_len else None,
+        },
+        "H6",
     )
     status = 200 if result.get("ok") else 500
     return safe_json_response(result, status=status)
