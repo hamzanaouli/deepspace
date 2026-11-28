@@ -111,6 +111,29 @@ function fmtMetricValue(m) {
   return fmtNum(m.value, 2);
 }
 
+function fmtMetricValueCell(m) {
+  const text = fmtMetricValue(m);
+  if (m.value == null) return text;
+  const u = (m.unit || "").toLowerCase();
+  if (u === "percent") {
+    const v = Number(m.value);
+    if (v > 0) return `<span class="pct-up">${text}</span>`;
+    if (v < 0) return `<span class="pct-down">${text}</span>`;
+    return `<span class="pct-flat">${text}</span>`;
+  }
+  return text;
+}
+
+function fmtTrend(t) {
+  const raw = String(t || "unknown").toLowerCase();
+  let cls = "trend-flat";
+  if (raw === "improving") cls = "trend-up";
+  else if (raw === "deteriorating") cls = "trend-down";
+  else if (raw === "unknown") cls = "trend-unknown";
+  const label = t || "—";
+  return `<span class="${cls}">${label}</span>`;
+}
+
 function tvExchangeSymbol(row) {
   const t = row.ticker || "";
   if (t.includes(":")) return t;
@@ -644,8 +667,8 @@ function initIntelPage() {
             const tr = document.createElement("tr");
             tr.innerHTML =
               `<th>${m.metric}</th>` +
-              `<td>${fmtMetricValue(m)}</td>` +
-              `<td>${m.trend || ""}</td>` +
+              `<td>${fmtMetricValueCell(m)}</td>` +
+              `<td>${fmtTrend(m.trend)}</td>` +
               `<td>${m.status || ""}</td>`;
             metricsBody.appendChild(tr);
           });

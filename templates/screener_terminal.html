@@ -14,9 +14,11 @@
     <select id="filter-sector">
       <option value="">All sectors</option>
     </select>
-    <label><input id="filter-strict" type="checkbox" checked /> Strict quality gates</label>
-    <button id="run-leaderboard" class="btn btn-soft" type="button">Refresh top 500</button>
-    <button id="run-scan" class="btn" type="button">Run value scan</button>
+    <label class="filters-check"><input id="filter-strict" type="checkbox" checked /> Strict quality gates</label>
+    <div class="btn-stack">
+      <button id="run-leaderboard" class="btn btn-soft" type="button">Refresh top 500</button>
+      <button id="run-scan" class="btn btn-soft" type="button">Run value scan</button>
+    </div>
     <p id="scan-status" class="brief-box" style="margin-top:0.75rem">Loading top 500…</p>
   </aside>
   <section class="panel screener-main">
