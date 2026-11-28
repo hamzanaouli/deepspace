@@ -488,8 +488,11 @@ function renderOutlook(container, outlook) {
 function fmtPct(n) {
   if (n == null || Number.isNaN(n)) return "—";
   const v = Number(n);
-  const cls = v >= 0 ? "good" : "bad";
-  return `<span class="${cls}">${v >= 0 ? "+" : ""}${v.toFixed(2)}%</span>`;
+  let cls = "pct-flat";
+  if (v > 0) cls = "pct-up";
+  else if (v < 0) cls = "pct-down";
+  const sign = v > 0 ? "+" : "";
+  return `<span class="${cls}">${sign}${v.toFixed(2)}%</span>`;
 }
 
 function renderScreenerTable(stocks, tbody) {

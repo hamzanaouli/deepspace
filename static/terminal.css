@@ -10,6 +10,9 @@
   --bad: #8a8a8a;
   --ob-bid: #3dd68c;
   --ob-ask: #ff6b7a;
+  --pct-up: #3dd68c;
+  --pct-down: #ff6b7a;
+  --pct-flat: #a3a3a3;
   --warn: #c4c4c4;
   --block-green: #1a1a1a;
   --block-blue: #1f1f1f;
@@ -252,12 +255,35 @@ a:hover {
 
 .cell-good {
   background: rgba(61, 214, 140, 0.25);
-  color: var(--good);
+  color: var(--pct-up);
 }
 
 .cell-bad {
   background: rgba(255, 107, 122, 0.22);
-  color: var(--bad);
+  color: var(--pct-down);
+}
+
+.pct-up,
+.results-table .pct-up,
+span.pct-up {
+  color: var(--pct-up);
+  font-weight: 600;
+  font-family: var(--mono);
+}
+
+.pct-down,
+.results-table .pct-down,
+span.pct-down {
+  color: var(--pct-down);
+  font-weight: 600;
+  font-family: var(--mono);
+}
+
+.pct-flat,
+.results-table .pct-flat,
+span.pct-flat {
+  color: var(--pct-flat);
+  font-family: var(--mono);
 }
 
 .cell-neutral {
