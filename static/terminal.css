@@ -134,7 +134,7 @@ a:hover {
 }
 
 .panel {
-  background: var(--bg1);
+  background: rgba(8, 8, 10, 0.82);
   border: 1px solid var(--border);
   border-radius: 6px;
   display: flex;
