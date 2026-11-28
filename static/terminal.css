@@ -506,20 +506,32 @@ span.trend-down {
 }
 
 .research-layout {
-  grid-template-columns: minmax(280px, 300px) minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: minmax(300px, 320px) minmax(0, 1fr);
+  gap: 20px;
+  padding: 0 4px;
+}
+
+.research-settings.panel {
+  border-right: 1px solid #3a3a40;
+  box-shadow: 6px 0 18px rgba(0, 0, 0, 0.35);
 }
 
 .research-side-scroll {
   overflow-y: auto;
   max-height: calc(100vh - 120px);
-  padding-bottom: 1rem;
+  padding: 1.1rem 1.35rem 1.6rem;
+}
+
+.research-settings .panel-head {
+  padding: 0.55rem 1.35rem;
 }
 
 .settings-block {
-  margin-bottom: 1.25rem;
-  padding-bottom: 1rem;
+  margin-bottom: 1.35rem;
+  padding: 0.85rem 0.75rem 1rem;
   border-bottom: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.22);
 }
 
 .settings-block:last-child {
@@ -544,10 +556,10 @@ span.trend-down {
 }
 
 .settings-credentials {
-  background: rgba(0, 0, 0, 0.35);
-  border-radius: 6px;
-  padding: 0.65rem;
-  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
+  padding: 0.85rem 0.75rem 1rem;
+  border: 1px solid #3f3f46;
 }
 
 .api-key-masked.key-pending {
@@ -1144,11 +1156,19 @@ span.trend-down {
 
 .research-settings .cmd-input,
 .research-settings select.cmd-input {
-  margin-bottom: 0.5rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.55rem;
 }
 
+.research-settings .btn-soft.side-btn,
 .research-settings .side-btn {
-  margin-top: 0.35rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.75rem;
+  margin-bottom: 0.35rem;
 }
 
 .chat-log.chatgpt.agent-thread {
@@ -1162,15 +1182,16 @@ span.trend-down {
 .research-agent-panel {
   min-width: 0;
   overflow: hidden;
-}
-
-.research-settings .side-btn {
-  margin-top: 0.65rem;
-  margin-bottom: 0.15rem;
+  border-left: 1px solid #2a2a2e;
 }
 
 .settings-block + .settings-block {
-  margin-top: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.research-layout .field-label {
+  margin-top: 0.65rem;
+  margin-bottom: 0.35rem;
 }
 
 .docs-panel .docs-body h2,
