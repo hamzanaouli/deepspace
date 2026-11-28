@@ -87,10 +87,4 @@ function mountIntelCharts(bundle) {
     root.appendChild(wrap);
     renderChartCanvas(id, spec);
   });
-  const note = document.createElement("p");
-  note.className = "brief-box";
-  note.style.fontSize = "11px";
-  note.textContent =
-    "Charts sourced from local SQLite (data/deepspace_market.db) — refreshed from yfinance on TTL.";
-  root.appendChild(note);
 }

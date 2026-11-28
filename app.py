@@ -169,7 +169,14 @@ def api_framework():
 
 @app.route("/api/hyperliquid/<coin>")
 def api_hyperliquid(coin: str):
-    return safe_json_response(fetch_l2_book(coin))
+    result = fetch_l2_book(coin)
+    _agent_log(
+        "app.py:api_hyperliquid",
+        "hl_book",
+        {"input": coin, "coin": result.get("coin"), "ok": result.get("ok"), "error": result.get("error")},
+        "H3",
+    )
+    return safe_json_response(result)
 
 
 @app.route("/api/company/<symbol>/charts")

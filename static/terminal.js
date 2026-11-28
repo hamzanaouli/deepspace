@@ -376,7 +376,7 @@ function initScreener() {
 
   async function doScan() {
     runBtn.disabled = true;
-    statusEl.textContent = "Scanning TradingView universe…";
+    statusEl.textContent = "Scanning universe…";
     const payload = await runScreen({
       min_market_cap_b: parseFloat(document.getElementById("filter-cap").value),
       min_score: parseFloat(document.getElementById("filter-score").value),
@@ -455,7 +455,6 @@ function initIntelPage() {
               `<th>${m.metric}</th>` +
               `<td>${m.value != null ? fmtNum(m.value) : "—"}</td>` +
               `<td>${m.trend || ""}</td>` +
-              `<td>${m.source || ""}</td>` +
               `<td>${m.status || ""}</td>`;
             metricsBody.appendChild(tr);
           });
@@ -466,7 +465,7 @@ function initIntelPage() {
         flagsPanel.textContent = [red, opp].filter(Boolean).join("\n\n");
       }
       if (trendCharts) {
-        trendCharts.innerHTML = "<p class=\"brief-box\">Loading charts from SQLite…</p>";
+        trendCharts.innerHTML = "<p class=\"brief-box\">Loading charts…</p>";
         fetch(`/api/company/${encodeURIComponent(sym)}/charts`)
           .then(async (r) => {
             const bundle = await r.json().catch(() => ({}));
@@ -487,9 +486,7 @@ function initIntelPage() {
     });
 
   const hlCoinInput = document.getElementById("hl-coin");
-  if (hlCoinInput && !hlCoinInput.value) {
-    hlCoinInput.value = /^[A-Z][A-Z0-9.\-]{0,11}$/.test(sym) ? `xyz:${sym}` : sym;
-  }
+  if (hlCoinInput && !hlCoinInput.value) hlCoinInput.value = sym;
 
   let hlTimer = null;
 

@@ -12,9 +12,8 @@
       <p id="intel-brief" class="brief-box"></p>
       <div id="outlook-panel" class="outlook-panel brief-box"></div>
       <hr style="border-color:var(--border)" />
-      <h4 style="margin:0.5rem 0">Hyperliquid order book</h4>
-      <p class="brief-box" style="font-size:11px">Equities auto-map to <code>xyz:SYMBOL</code>. Live refresh ~2.5s.</p>
-      <input id="hl-coin" class="cmd-input" type="text" placeholder="NVDA → xyz:NVDA" />
+      <h4 style="margin:0.5rem 0">Order book</h4>
+      <input id="hl-coin" class="cmd-input" type="text" placeholder="Symbol (e.g. AAPL)" />
       <label class="brief-box" style="font-size:11px"><input id="hl-live" type="checkbox" checked /> Live</label>
       <div id="hl-book" class="hl-book">
         <div class="ob-toolbar">
@@ -34,13 +33,12 @@
       <div id="cat-grid" class="cat-cards"></div>
       <h4 style="margin:1rem 0 0.5rem">Structured metrics</h4>
       <table class="heat-table">
-        <thead><tr><th>Metric</th><th>Value</th><th>Trend</th><th>Source</th><th>Status</th></tr></thead>
+        <thead><tr><th>Metric</th><th>Value</th><th>Trend</th><th>Status</th></tr></thead>
         <tbody id="metrics-body"></tbody>
       </table>
       <h4 style="margin:1rem 0 0.5rem">Red flags and opportunities</h4>
       <div id="flags-panel" class="brief-box"></div>
-      <h4 style="margin:1rem 0 0.5rem">Charts (SQLite + Chart.js)</h4>
-      <p class="brief-box" style="font-size:11px">Intraday 5m, 5y daily, and audited annual fundamentals — not sparkline estimates.</p>
+      <h4 style="margin:1rem 0 0.5rem">Historical series</h4>
       <div id="trend-charts" class="trend-charts charts-grid"></div>
     </div>
   </section>

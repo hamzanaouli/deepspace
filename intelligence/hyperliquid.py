@@ -11,15 +11,18 @@ HL_INFO = "https://api.hyperliquid.xyz/info"
 
 def resolve_hl_coin(symbol: str) -> str:
     """Map screener ticker to Hyperliquid coin id (xyz:AAPL for US equities)."""
-    s = str(symbol or "").strip().upper()
+    s = str(symbol or "").strip()
+    if not s:
+        return ""
     if ":" in s:
-        return s
-    if s in ("BTC", "ETH", "SOL", "DOGE", "XRP", "AVAX", "LINK", "ARB", "OP"):
-        return s
-    # Hyperliquid xyz dex — US stocks / index perps
-    if s and s.replace(".", "").isalnum() and len(s) <= 12:
-        return f"xyz:{s.replace('-', '')}"
-    return s
+        dex, tail = s.split(":", 1)
+        return f"{dex.strip().lower()}:{tail.strip().upper()}"
+    sym = s.upper()
+    if sym in ("BTC", "ETH", "SOL", "DOGE", "XRP", "AVAX", "LINK", "ARB", "OP"):
+        return sym
+    if sym.replace(".", "").isalnum() and len(sym) <= 12:
+        return f"xyz:{sym.replace('-', '')}"
+    return sym
 
 
 def _post(payload: dict) -> Any:

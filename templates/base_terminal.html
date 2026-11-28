@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{% block title %}DEEPSPACE TERMINAL{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='terminal.css') }}?v=598508" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='terminal.css') }}?v=598509" />
   {% block head %}{% endblock %}
 </head>
 <body data-page="{{ page_id }}">
@@ -25,15 +25,14 @@
       </div>
     </header>
     <div class="status-bar">
-      <span>Data: <strong>TradingView · yfinance</strong></span>
-      <span>Host: <strong>127.0.0.1:8765</strong></span>
+      <span>Local: <strong>127.0.0.1:8765</strong></span>
       <span>{% block status %}Ready{% endblock %}</span>
     </div>
     <main class="main-pad">
       {% block content %}{% endblock %}
     </main>
   </div>
-  <script src="{{ url_for('static', filename='terminal.js') }}?v=598508"></script>
+  <script src="{{ url_for('static', filename='terminal.js') }}?v=598509"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
