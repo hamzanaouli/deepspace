@@ -4,32 +4,54 @@
 {% block content %}
 <div class="chat-layout research-layout">
   <aside class="chat-side panel research-settings">
-    <div class="panel-head"><span>Research settings</span></div>
+    <div class="panel-head"><span>Agent &amp; models</span></div>
     <div class="panel-body">
       <label class="field-label">Symbol</label>
       <input id="research-symbol" class="cmd-input" type="text" placeholder="e.g. AAPL" />
-      <button id="research-load" class="btn primary side-btn" type="button">Load company intel</button>
+      <button id="research-load" class="btn primary side-btn" type="button">Reload intel</button>
 
       <hr class="settings-divider" />
-      <label class="field-label" for="openai-key">OpenAI API key</label>
-      <input id="openai-key" class="cmd-input" type="password" placeholder="sk-… (browser session only)" autocomplete="off" />
-      <p class="brief-box" style="font-size:11px">Key stays in this browser session only.</p>
-      <label class="field-label" for="openai-model">Model</label>
-      <select id="openai-model" class="cmd-input">
-        <option value="gpt-4o-mini">gpt-4o-mini</option>
-        <option value="gpt-4o">gpt-4o</option>
-        <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+      <label class="field-label" for="llm-provider">Provider</label>
+      <select id="llm-provider" class="cmd-input">
+        <option value="openai">OpenAI</option>
+        <option value="anthropic">Anthropic (Claude)</option>
+        <option value="deepseek">DeepSeek</option>
+        <option value="local">Local (Ollama / compatible)</option>
       </select>
-      <button id="openai-save" class="btn side-btn" type="button">Save API key</button>
-      <p id="openai-status" class="brief-box" style="font-size:11px;margin-top:0.5rem"></p>
+      <label class="field-label" for="llm-api-key">API key</label>
+      <input id="llm-api-key" class="cmd-input" type="password" placeholder="Provider key" autocomplete="off" />
+      <div id="llm-base-wrap">
+        <label class="field-label" for="llm-base-url">Base URL</label>
+        <input id="llm-base-url" class="cmd-input" type="text" placeholder="Only for local / custom endpoint" />
+      </div>
+      <label class="field-label" for="llm-model-new">Model ID</label>
+      <div class="model-add-row">
+        <input id="llm-model-new" class="cmd-input" type="text" placeholder="e.g. gpt-4o-mini" />
+        <button id="llm-model-add" class="btn side-btn" type="button">Add</button>
+      </div>
+      <ul id="llm-model-list" class="model-list"></ul>
+      <button id="llm-save-provider" class="btn primary side-btn" type="button">Save provider</button>
+
+      <label class="field-label" for="llm-active">Active model</label>
+      <select id="llm-active" class="cmd-input"></select>
+      <p id="llm-status" class="brief-box brief-tight"></p>
+
+      <label class="brief-box brief-tight"><input id="web-research" type="checkbox" /> Web outlook pass (headlines)</label>
     </div>
   </aside>
-  <section class="chat-main panel">
-    <div class="panel-head"><span>Research chat</span></div>
+  <section class="chat-main panel research-agent-panel">
+    <div class="agent-header">
+      <div class="agent-avatar" aria-hidden="true">◆</div>
+      <div class="agent-meta">
+        <strong class="agent-name">DeepSpace Research Agent</strong>
+        <p class="agent-tagline">Fundamental intel, scores, and assessment are preloaded. Ask for deep dives, peer context, or a news-backed outlook.</p>
+        <p id="agent-preload-status" class="agent-chip">Loading…</p>
+      </div>
+    </div>
     <div class="chat-main-inner">
-      <div id="chat-log" class="chat-log chatgpt"></div>
+      <div id="chat-log" class="chat-log chatgpt agent-thread"></div>
       <div class="chat-input-row chatgpt-input">
-        <textarea id="chat-input" rows="2" placeholder="Message DeepSpace research…"></textarea>
+        <textarea id="chat-input" rows="2" placeholder="Ask the agent to research, stress-test the thesis, or summarize risks…"></textarea>
         <button id="chat-send" class="btn primary chat-send-btn" type="button">Send</button>
       </div>
     </div>

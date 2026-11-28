@@ -743,6 +743,184 @@ a:hover {
   background: var(--bg2);
 }
 
+.ob-market-note {
+  font-size: 11px;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.ob-market-note a {
+  color: var(--accent);
+}
+
+.ob-imbalance {
+  padding: 0.5rem 0.6rem 0.65rem;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+}
+
+.ob-imbalance-title {
+  margin: 0 0 0.25rem;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.ob-imbalance-label {
+  margin: 0 0 0.35rem;
+  font-weight: 600;
+}
+
+.ob-imbalance-label.lean-long {
+  color: var(--good);
+}
+
+.ob-imbalance-label.lean-short {
+  color: var(--bad);
+}
+
+.ob-imbalance-label.lean-flat {
+  color: var(--warn);
+}
+
+.ob-imbalance-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 0.35rem 0 0.5rem;
+  background: var(--bg2);
+}
+
+.ob-bid-share {
+  background: var(--good);
+  display: block;
+  min-width: 2px;
+}
+
+.ob-ask-share {
+  background: var(--bad);
+  display: block;
+  min-width: 2px;
+}
+
+.brief-tight {
+  font-size: 11px;
+  margin: 0.35rem 0;
+}
+
+.research-agent-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.agent-header {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  align-items: flex-start;
+  background: linear-gradient(180deg, rgba(108, 158, 255, 0.08), transparent);
+}
+
+.agent-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: #0a0e1a;
+  background: var(--accent);
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.agent-name {
+  display: block;
+  font-size: 14px;
+}
+
+.agent-tagline {
+  margin: 0.2rem 0 0.35rem;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.agent-chip {
+  display: inline-block;
+  margin: 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  font-size: 10px;
+  background: rgba(108, 158, 255, 0.15);
+  color: var(--accent);
+  border: 1px solid rgba(108, 158, 255, 0.35);
+}
+
+.agent-thread .agent-turn {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  max-width: 92%;
+}
+
+.agent-thread .agent-turn.user {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+  margin-left: auto;
+}
+
+.turn-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #0a0e1a;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.model-add-row {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.model-add-row .cmd-input {
+  flex: 1;
+}
+
+.model-list {
+  list-style: none;
+  margin: 0.35rem 0 0.5rem;
+  padding: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.model-list li {
+  padding: 0.15rem 0;
+  border-bottom: 1px solid rgba(42, 53, 88, 0.4);
+}
+
+.research-settings .panel-body {
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+}
+
+.chat-log.chatgpt.agent-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
 .docs-panel .docs-body h2,
 .docs-panel .docs-body h3 {
   margin: 1.25rem 0 0.5rem;

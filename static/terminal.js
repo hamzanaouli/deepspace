@@ -2,6 +2,37 @@ const SCAN_KEY = "deepspace_scan_v1";
 const FOCUS_KEY = "deepspace_focus_symbol";
 const OPENAI_KEY = "deepspace_openai_key";
 const OPENAI_MODEL_KEY = "deepspace_openai_model";
+const LLM_STORE_KEY = "deepspace_llm_v1";
+
+const LLM_PROVIDER_META = {
+  openai: { label: "OpenAI", models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"], baseUrl: "" },
+  anthropic: { label: "Claude", models: ["claude-sonnet-4-20250514", "claude-3-5-haiku-latest"], baseUrl: "" },
+  deepseek: { label: "DeepSeek", models: ["deepseek-chat"], baseUrl: "https://api.deepseek.com" },
+  local: { label: "Local", models: ["llama3.2", "mistral"], baseUrl: "http://127.0.0.1:11434/v1" },
+};
+
+function loadLlmStore() {
+  try {
+    const raw = sessionStorage.getItem(LLM_STORE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (_) {}
+  const legacyKey = sessionStorage.getItem(OPENAI_KEY);
+  const legacyModel = sessionStorage.getItem(OPENAI_MODEL_KEY) || "gpt-4o-mini";
+  const store = {
+    providers: {},
+    active: legacyKey ? `openai|${legacyModel}` : "",
+  };
+  if (legacyKey) {
+    store.providers.openai = { api_key: legacyKey, base_url: "", models: [legacyModel] };
+  }
+  return store;
+}
+
+function saveLlmStore(store) {
+  try {
+    sessionStorage.setItem(LLM_STORE_KEY, JSON.stringify(store));
+  } catch (_) {}
+}
 const _DBG =
   "http://127.0.0.1:7838/ingest/d2e6d496-640f-4e97-bd8c-9da23eee7f54";
 
@@ -509,6 +540,8 @@ function initIntelPage() {
     const midEl = document.getElementById("hl-mid");
     if (!data?.ok) {
       if (spreadEl) spreadEl.textContent = data?.error || "No book";
+      const imbEl = document.getElementById("hl-imbalance");
+      if (imbEl) imbEl.innerHTML = "";
       return;
     }
     if (labelEl) labelEl.textContent = data.coin;
@@ -531,6 +564,24 @@ function initIntelPage() {
         data.spread != null
           ? `Spread ${fmtNum(data.spread, 4)} (${fmtNum(data.spread_pct, 3)}%)`
           : "Spread —";
+    }
+    const imbEl = document.getElementById("hl-imbalance");
+    const imb = data.book_imbalance;
+    if (imbEl) {
+      if (!imb) {
+        imbEl.innerHTML = "";
+        return;
+      }
+      const leanClass = imb.lean === "long" ? "lean-long" : imb.lean === "short" ? "lean-short" : "lean-flat";
+      imbEl.innerHTML =
+        `<p class="ob-imbalance-title">Book lean</p>` +
+        `<p class="ob-imbalance-label ${leanClass}">${imb.lean_label || "—"}</p>` +
+        `<div class="ob-imbalance-bar" role="img" aria-label="Bid vs ask depth">` +
+        `<span class="ob-bid-share" style="width:${imb.bid_pct || 50}%"></span>` +
+        `<span class="ob-ask-share" style="width:${imb.ask_pct || 50}%"></span>` +
+        `</div>` +
+        `<p class="brief-box brief-tight">Bid depth ${fmtNum(imb.bid_depth, 0)} USDC (${fmtNum(imb.bid_pct, 1)}%) · ` +
+        `Ask depth ${fmtNum(imb.ask_depth, 0)} USDC (${fmtNum(imb.ask_pct, 1)}%)</p>`;
     }
   }
 
@@ -565,57 +616,159 @@ function initResearch() {
   const log = document.getElementById("chat-log");
   const input = document.getElementById("chat-input");
   const send = document.getElementById("chat-send");
-  const keyInput = document.getElementById("openai-key");
-  const modelSelect = document.getElementById("openai-model");
-  const keyStatus = document.getElementById("openai-status");
+  const providerSel = document.getElementById("llm-provider");
+  const keyInput = document.getElementById("llm-api-key");
+  const baseInput = document.getElementById("llm-base-url");
+  const modelNew = document.getElementById("llm-model-new");
+  const modelList = document.getElementById("llm-model-list");
+  const activeSel = document.getElementById("llm-active");
+  const llmStatus = document.getElementById("llm-status");
+  const preloadStatus = document.getElementById("agent-preload-status");
+  const webResearch = document.getElementById("web-research");
+  let llmStore = loadLlmStore();
   let context = null;
   const history = [];
 
-  function readOpenAiKey() {
-    return (sessionStorage.getItem(OPENAI_KEY) || keyInput?.value || "").trim();
+  function currentProvider() {
+    return providerSel?.value || "openai";
   }
 
-  function readOpenAiModel() {
-    return (modelSelect?.value || sessionStorage.getItem(OPENAI_MODEL_KEY) || "gpt-4o-mini").trim();
+  function draftModels() {
+    const prov = currentProvider();
+    const saved = llmStore.providers[prov]?.models || [];
+    const meta = LLM_PROVIDER_META[prov]?.models || [];
+    return [...new Set([...saved, ...meta])];
   }
 
-  try {
-    const savedKey = sessionStorage.getItem(OPENAI_KEY);
-    if (savedKey && keyInput) keyInput.value = savedKey;
-    const savedModel = sessionStorage.getItem(OPENAI_MODEL_KEY);
-    if (savedModel && modelSelect) modelSelect.value = savedModel;
-  } catch (_) {}
-
-  function syncKeyStatus() {
-    const has = Boolean(readOpenAiKey());
-    if (keyStatus) {
-      keyStatus.textContent = has
-        ? "API key saved for this browser session."
-        : "No API key — chat uses offline brief only (or set OPENAI_API_KEY in .env).";
+  function renderModelList() {
+    if (!modelList) return;
+    const prov = currentProvider();
+    const models = draftModels();
+    modelList.innerHTML = "";
+    models.forEach((m) => {
+      const li = document.createElement("li");
+      li.textContent = m;
+      modelList.appendChild(li);
+    });
+    const baseWrap = document.getElementById("llm-base-wrap");
+    if (baseWrap) {
+      const showBase = prov === "local" || prov === "deepseek";
+      baseWrap.style.display = showBase ? "block" : "none";
     }
-    agentDbg("terminal.js:research", "key_status", { hasKey: has }, "H4");
+    if (baseInput && !baseInput.value) {
+      baseInput.value = llmStore.providers[prov]?.base_url || LLM_PROVIDER_META[prov]?.baseUrl || "";
+    }
+    if (keyInput && llmStore.providers[prov]?.api_key) {
+      keyInput.value = llmStore.providers[prov].api_key;
+    }
   }
 
-  document.getElementById("openai-save")?.addEventListener("click", () => {
-    const k = (keyInput?.value || "").trim();
-    try {
-      if (k) sessionStorage.setItem(OPENAI_KEY, k);
-      else sessionStorage.removeItem(OPENAI_KEY);
-      if (modelSelect?.value) sessionStorage.setItem(OPENAI_MODEL_KEY, modelSelect.value);
-    } catch (_) {}
-    syncKeyStatus();
-    if (keyStatus) keyStatus.textContent = k ? "Saved." : "Cleared.";
+  function refreshActiveSelect() {
+    if (!activeSel) return;
+    const prev = activeSel.value || llmStore.active;
+    activeSel.innerHTML = "";
+    Object.entries(llmStore.providers).forEach(([prov, cfg]) => {
+      (cfg.models || []).forEach((model) => {
+        const opt = document.createElement("option");
+        const id = `${prov}|${model}`;
+        opt.value = id;
+        opt.textContent = `${LLM_PROVIDER_META[prov]?.label || prov} · ${model}`;
+        activeSel.appendChild(opt);
+      });
+    });
+    if (prev && [...activeSel.options].some((o) => o.value === prev)) {
+      activeSel.value = prev;
+    } else if (activeSel.options.length) {
+      activeSel.selectedIndex = 0;
+      llmStore.active = activeSel.value;
+      saveLlmStore(llmStore);
+    }
+    if (llmStatus) {
+      llmStatus.textContent = activeSel.options.length
+        ? "Models ready — pick active model above."
+        : "Save at least one provider with a model ID.";
+    }
+  }
+
+  function parseActive() {
+    const raw = activeSel?.value || llmStore.active || "";
+    const [provider, model] = raw.split("|");
+    const cfg = llmStore.providers[provider] || {};
+    return {
+      provider: provider || "openai",
+      model: model || "gpt-4o-mini",
+      api_key: (cfg.api_key || "").trim(),
+      base_url: (cfg.base_url || "").trim() || undefined,
+    };
+  }
+
+  providerSel?.addEventListener("change", () => {
+    renderModelList();
   });
 
-  syncKeyStatus();
+  document.getElementById("llm-model-add")?.addEventListener("click", () => {
+    const id = (modelNew?.value || "").trim();
+    if (!id) return;
+    const prov = currentProvider();
+    if (!llmStore.providers[prov]) llmStore.providers[prov] = { api_key: "", base_url: "", models: [] };
+    if (!llmStore.providers[prov].models.includes(id)) {
+      llmStore.providers[prov].models.push(id);
+    }
+    modelNew.value = "";
+    renderModelList();
+  });
+
+  document.getElementById("llm-save-provider")?.addEventListener("click", () => {
+    const prov = currentProvider();
+    const meta = LLM_PROVIDER_META[prov] || {};
+    const models = draftModels();
+    llmStore.providers[prov] = {
+      api_key: (keyInput?.value || "").trim(),
+      base_url: (baseInput?.value || meta.baseUrl || "").trim(),
+      models: models.length ? models : meta.models?.slice(0, 1) || [],
+    };
+    if (!llmStore.active && llmStore.providers[prov].models[0]) {
+      llmStore.active = `${prov}|${llmStore.providers[prov].models[0]}`;
+    }
+    saveLlmStore(llmStore);
+    refreshActiveSelect();
+    if (llmStatus) llmStatus.textContent = `${meta.label || prov} saved.`;
+    agentDbg("terminal.js:research", "llm_saved", { provider: prov, models: models.length }, "H4");
+  });
+
+  renderModelList();
+  refreshActiveSelect();
 
   function appendMsg(role, text) {
-    const div = document.createElement("div");
-    div.className = `bubble ${role}`;
-    div.textContent = text;
-    log?.appendChild(div);
+    const turn = document.createElement("div");
+    turn.className = `agent-turn ${role}`;
+    if (role === "assistant") {
+      const av = document.createElement("div");
+      av.className = "turn-avatar";
+      av.textContent = "◆";
+      av.setAttribute("aria-hidden", "true");
+      turn.appendChild(av);
+    }
+    const bubble = document.createElement("div");
+    bubble.className = `bubble ${role}`;
+    bubble.textContent = text;
+    turn.appendChild(bubble);
+    log?.appendChild(turn);
     log.scrollTop = log.scrollHeight;
     history.push({ role, content: text });
+  }
+
+  function agentWelcome() {
+    const hs = context?.headline_scores || {};
+    const out = context?.deterministic_outlook || {};
+    const signal = out.signal || out.headline || "Watch";
+    const lines = [
+      `I've preloaded the full intelligence bundle for ${sym}: framework categories, structured metrics, red flags, opportunities, and our desk assessment.`,
+      `Desk scores — quality ${fmtNum(hs.business_quality, 0)}, growth ${fmtNum(hs.growth_sustainability, 0)}, valuation ${fmtNum(hs.valuation, 0)}. Signal: ${signal}.`,
+      "Ask me to stress-test the thesis, compare peers, or run a web outlook pass (toggle headlines in the sidebar). I'll follow the DeepSpace research harness — evidence first, no invented numbers.",
+      context?.executive_brief || "",
+    ].filter(Boolean);
+    appendMsg("assistant", lines.join("\n\n"));
   }
 
   async function loadIntel(symbol) {
@@ -623,9 +776,15 @@ function initResearch() {
     setFocusSymbol(symbol);
     if (log) log.innerHTML = "";
     history.length = 0;
+    if (preloadStatus) preloadStatus.textContent = "Loading intel…";
     const res = await fetch(`/api/company/${encodeURIComponent(sym)}/intel`);
     context = await res.json();
-    appendMsg("assistant", context.executive_brief || "Intel loaded.");
+    const nCat = (context.categories || []).length;
+    const nMet = (context.structured_metrics || []).length;
+    if (preloadStatus) {
+      preloadStatus.textContent = `Intel ready · ${nCat} categories · ${nMet} metrics · assessment loaded`;
+    }
+    agentWelcome();
   }
 
   document.getElementById("research-load")?.addEventListener("click", () => {
@@ -641,14 +800,20 @@ function initResearch() {
     send.disabled = true;
     appendMsg("user", content);
     input.value = "";
+    const llm = parseActive();
     const body = {
       symbol: sym,
       messages: history,
       context,
-      openai_api_key: readOpenAiKey() || undefined,
-      openai_model: readOpenAiModel(),
+      web_research: webResearch?.checked,
+      llm,
     };
-    agentDbg("terminal.js:research", "chat_send", { sym, hasKey: Boolean(body.openai_api_key) }, "H4");
+    agentDbg("terminal.js:research", "chat_send", {
+      sym,
+      provider: llm.provider,
+      hasKey: Boolean(llm.api_key),
+      web: Boolean(body.web_research),
+    }, "H4");
     try {
       const res = await fetch("/api/research/chat", {
         method: "POST",

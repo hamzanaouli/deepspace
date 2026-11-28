@@ -1,0 +1,7 @@
+{"sessionId":"598508","location":"terminal.js:charts","message":"charts_fetch","data":{"sym":"AAPL","status":200,"ok":true},"hypothesisId":"H1","timestamp":1795837810480}
+{"sessionId":"598508","location":"terminal.js:research","message":"key_status","data":{"hasKey":false},"hypothesisId":"H4","timestamp":1795837919457}
+{"sessionId":"598508","location":"terminal.js:charts","message":"charts_fetch","data":{"sym":"AAPL","status":200,"ok":true},"hypothesisId":"H1","timestamp":1795837963395}
+{"sessionId":"598508","location":"terminal.js:research","message":"key_status","data":{"hasKey":false},"hypothesisId":"H4","timestamp":1795838019109}
+{"sessionId":"598508","location":"terminal.js:research","message":"key_status","data":{"hasKey":false},"hypothesisId":"H4","timestamp":1795838027228}
+{"sessionId":"598508","location":"terminal.js:charts","message":"charts_fetch","data":{"sym":"CVE","status":200,"ok":true},"hypothesisId":"H1","timestamp":1795838180599}
+{"sessionId":"598508","location":"terminal.js:charts","message":"charts_fetch","data":{"sym":"MSFT","status":200,"ok":true},"hypothesisId":"H1","timestamp":1795838194426}

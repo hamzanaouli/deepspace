@@ -100,10 +100,24 @@ def fetch_l2_book(coin: str) -> dict[str, Any]:
 
     bid_depth = sum(r["notional"] for r in bids[:20])
     ask_depth = sum(r["notional"] for r in asks[:20])
+    total_depth = bid_depth + ask_depth
+    bid_pct = round(bid_depth / total_depth * 100, 1) if total_depth else 50.0
+    ask_pct = round(ask_depth / total_depth * 100, 1) if total_depth else 50.0
+    if bid_pct >= 55:
+        lean = "long"
+        lean_label = "Bid-heavy (long / support side)"
+    elif ask_pct >= 55:
+        lean = "short"
+        lean_label = "Ask-heavy (short / offer side)"
+    else:
+        lean = "balanced"
+        lean_label = "Balanced book"
 
     return {
         "ok": True,
         "coin": coin,
+        "venue": "trade.xyz",
+        "market_type": "24/7 crypto perpetual (Hyperliquid xyz)",
         "time": raw.get("time"),
         "bids": bids[:20],
         "asks": asks[:20],
@@ -114,4 +128,12 @@ def fetch_l2_book(coin: str) -> dict[str, Any]:
         "bid_depth_notional_20": round(bid_depth, 2),
         "ask_depth_notional_20": round(ask_depth, 2),
         "quote_ccy": "USDC",
+        "book_imbalance": {
+            "bid_depth": round(bid_depth, 2),
+            "ask_depth": round(ask_depth, 2),
+            "bid_pct": bid_pct,
+            "ask_pct": ask_pct,
+            "lean": lean,
+            "lean_label": lean_label,
+        },
     }

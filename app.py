@@ -215,15 +215,34 @@ def api_research_chat():
     if not context:
         scan_row = _scan_row_for_symbol(symbol)
         context = build_company_intel(symbol, scan_row)
-    api_key = str(data.get("openai_api_key") or "").strip() or None
-    model = str(data.get("openai_model") or "").strip() or None
+    llm = data.get("llm") if isinstance(data.get("llm"), dict) else {}
+    api_key = str(llm.get("api_key") or data.get("openai_api_key") or "").strip() or None
+    model = str(llm.get("model") or data.get("openai_model") or "").strip() or None
+    provider = str(llm.get("provider") or data.get("provider") or "openai").strip().lower()
+    base_url = str(llm.get("base_url") or "").strip() or None
+    web_research = str(data.get("web_research", "0")).lower() in ("1", "true", "yes")
     _agent_log(
         "app.py:api_research_chat",
         "chat_request",
-        {"symbol": symbol, "has_client_key": bool(api_key), "msg_count": len(messages)},
+        {
+            "symbol": symbol,
+            "provider": provider,
+            "has_client_key": bool(api_key),
+            "web_research": web_research,
+            "msg_count": len(messages),
+        },
         "H4",
     )
-    result = research_chat(messages, context, api_key=api_key, model=model)
+    result = research_chat(
+        messages,
+        context,
+        api_key=api_key,
+        model=model,
+        provider=provider,
+        base_url=base_url,
+        web_research=web_research,
+        symbol=symbol,
+    )
     status = 200 if result.get("ok") else 500
     return safe_json_response(result, status=status)
 

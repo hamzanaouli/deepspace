@@ -13,6 +13,7 @@
       <div id="outlook-panel" class="outlook-panel brief-box"></div>
       <hr style="border-color:var(--border)" />
       <h4 style="margin:0.5rem 0">Order book</h4>
+      <p class="brief-box ob-market-note">Live <a href="https://trade.xyz" target="_blank" rel="noopener">trade.xyz</a> perpetual (24/7 crypto — Hyperliquid xyz). Not the cash equity tape.</p>
       <input id="hl-coin" class="cmd-input" type="text" placeholder="Symbol (e.g. AAPL)" />
       <label class="brief-box" style="font-size:11px"><input id="hl-live" type="checkbox" checked /> Live</label>
       <div id="hl-book" class="hl-book">
@@ -24,6 +25,7 @@
         <div id="hl-asks" class="ob-side ob-asks"></div>
         <div id="hl-spread" class="ob-spread">Spread —</div>
         <div id="hl-bids" class="ob-side ob-bids"></div>
+        <div id="hl-imbalance" class="ob-imbalance" aria-live="polite"></div>
       </div>
     </div>
   </aside>
