@@ -5,14 +5,14 @@ const OPENAI_MODEL_KEY = "deepspace_openai_model";
 const LLM_STORE_KEY = "deepspace_llm_v1";
 const AGENT_LOGO_URL = "/static/agent-logo.png";
 
-const LLM_ACTIVE_KEY = "deepspace_llm_active";
+const LLM_ACTIVE_KEY = "deepspace_llm_active_v2";
 
 const LLM_PROVIDER_META = {
   openai: {
     label: "OpenAI",
     baseUrl: "",
     models: [
-      { id: "gpt-4o-mini", label: "GPT-4o mini (recommended)" },
+      { id: "gpt-4o-mini", label: "GPT-4o mini · default" },
       { id: "gpt-4o", label: "GPT-4o" },
       { id: "gpt-4.1-mini", label: "GPT-4.1 mini" },
       { id: "gpt-4.1", label: "GPT-4.1" },
@@ -805,25 +805,22 @@ function initResearch() {
   const log = document.getElementById("chat-log");
   const input = document.getElementById("chat-input");
   const send = document.getElementById("chat-send");
-  const credProviderSel = document.getElementById("cred-provider");
   const providerSel = document.getElementById("llm-provider");
   const modelSel = document.getElementById("llm-model");
   const modelCustom = document.getElementById("llm-model-custom");
-  const keyInput = document.getElementById("llm-api-key");
   const baseInput = document.getElementById("llm-base-url");
-  const keyStatus = document.getElementById("key-status");
   const llmStatus = document.getElementById("llm-status");
+  const modelNeedsKey = document.getElementById("model-needs-key");
   const preloadStatus = document.getElementById("agent-preload-status");
   const webResearch = document.getElementById("web-research");
-  let pendingApiKey = "";
-  let serverProviders = {};
-  let activeLlm = { provider: "openai", model: "gpt-4o-mini" };
+  const envSaveBtn = document.getElementById("env-save-btn");
+  let envStatusPayload = {};
   let context = null;
   const history = [];
 
   function syncBaseUrlVisibility(prov) {
     const baseWrap = document.getElementById("llm-base-wrap");
-    if (baseWrap) baseWrap.style.display = prov === "local" || prov === "deepseek" ? "block" : "none";
+    if (baseWrap) baseWrap.style.display = prov === "local" ? "block" : "none";
   }
 
   function fillModelDropdown(prov, selected) {
@@ -836,123 +833,133 @@ function initResearch() {
       opt.textContent = m.label;
       modelSel.appendChild(opt);
     });
-    const saved = serverProviders[prov]?.model;
-    const pick = selected || saved || meta.models[0]?.id;
+    const pick = selected || meta.models[0]?.id;
     if (pick && [...modelSel.options].some((o) => o.value === pick)) modelSel.value = pick;
   }
 
-  async function refreshServerProviders() {
+  function readActiveModel() {
+    const prov = providerSel?.value || "openai";
+    const model =
+      (modelCustom?.value || "").trim() || modelSel?.value || LLM_PROVIDER_META[prov]?.models[0]?.id || "gpt-4o-mini";
+    let base_url;
+    if (prov === "local") {
+      base_url = (baseInput?.value || "").trim() || LLM_PROVIDER_META.local.baseUrl;
+    } else if (prov === "deepseek") {
+      base_url = LLM_PROVIDER_META.deepseek.baseUrl;
+    }
+    return { provider: prov, model, base_url: base_url || undefined };
+  }
+
+  function updateModelBanner(m) {
+    const prov = m.provider;
+    const meta = LLM_PROVIDER_META[prov] || LLM_PROVIDER_META.openai;
+    const needsKey = prov !== "local";
+    const configured = !needsKey || !!envStatusPayload.providers?.[prov]?.configured;
+    if (modelNeedsKey) {
+      if (!needsKey) {
+        modelNeedsKey.textContent = "Local Ollama — no API key required.";
+        modelNeedsKey.className = "settings-hint model-needs-key ok";
+      } else if (configured) {
+        modelNeedsKey.textContent = `${meta.label} — API key found in .env.`;
+        modelNeedsKey.className = "settings-hint model-needs-key ok";
+      } else {
+        modelNeedsKey.textContent = `${meta.label} needs DEEPSPACE_* key in API Keys below.`;
+        modelNeedsKey.className = "settings-hint model-needs-key warn";
+      }
+    }
+    if (llmStatus) llmStatus.textContent = `Chatting with ${meta.label} · ${m.model}`;
+  }
+
+  function persistModelSelection() {
+    const m = readActiveModel();
+    sessionStorage.setItem(LLM_ACTIVE_KEY, JSON.stringify(m));
+    updateModelBanner(m);
+    agentDbg(
+      "terminal.js:initResearch",
+      "model_selection",
+      { provider: m.provider, model: m.model, needs_key: m.provider !== "local" },
+      "H4"
+    );
+  }
+
+  async function refreshEnvStatus() {
     try {
-      const res = await fetch("/api/settings/llm");
-      const data = await res.json();
-      serverProviders = data.providers || {};
+      const res = await fetch("/api/settings/env");
+      envStatusPayload = await res.json();
     } catch (_) {
-      serverProviders = {};
+      envStatusPayload = {};
     }
-    const credProv = credProviderSel?.value || "openai";
-    const hint = serverProviders[credProv]?.key_hint;
-    if (keyStatus) {
-      keyStatus.textContent = hint
-        ? `Key on file: ${hint}`
-        : credProv === "local"
-          ? "Local — no key required."
-          : "No key saved for this provider yet.";
-    }
+    const pathEl = document.getElementById("env-path-label");
+    if (pathEl && envStatusPayload.env_path) pathEl.textContent = envStatusPayload.env_path;
+    const statusIds = {
+      openai: "env-openai-status",
+      anthropic: "env-anthropic-status",
+      deepseek: "env-deepseek-status",
+    };
+    Object.entries(statusIds).forEach(([prov, id]) => {
+      const el = document.getElementById(id);
+      const st = envStatusPayload.providers?.[prov];
+      if (el) el.textContent = st?.configured ? `In .env: ${st.hint}` : "In .env: none";
+    });
+    persistModelSelection();
   }
 
   function loadActiveFromStorage() {
+    let saved = { provider: "local", model: "llama3.2" };
     try {
       const raw = sessionStorage.getItem(LLM_ACTIVE_KEY);
-      if (raw) activeLlm = JSON.parse(raw);
+      if (raw) saved = { ...saved, ...JSON.parse(raw) };
     } catch (_) {}
-    if (providerSel) providerSel.value = activeLlm.provider || "openai";
-    fillModelDropdown(activeLlm.provider || "openai", activeLlm.model);
-    if (llmStatus) {
-      llmStatus.textContent = `Using ${LLM_PROVIDER_META[activeLlm.provider]?.label || activeLlm.provider} · ${activeLlm.model}`;
-    }
+    if (providerSel) providerSel.value = saved.provider || "local";
+    syncBaseUrlVisibility(providerSel.value);
+    fillModelDropdown(saved.provider || "local", saved.model);
+    if (baseInput && saved.base_url) baseInput.value = saved.base_url;
+    persistModelSelection();
   }
 
   providerSel?.addEventListener("change", () => {
     fillModelDropdown(providerSel.value);
     syncBaseUrlVisibility(providerSel.value);
+    persistModelSelection();
   });
-  credProviderSel?.addEventListener("change", () => {
-    syncBaseUrlVisibility(credProviderSel.value);
-    const prov = credProviderSel.value;
-    const cfg = serverProviders[prov];
-    if (baseInput) baseInput.value = cfg?.base_url || LLM_PROVIDER_META[prov]?.baseUrl || "";
-    if (keyInput) {
-      keyInput.value = "";
-      pendingApiKey = "";
-    }
-    refreshServerProviders();
-  });
+  modelSel?.addEventListener("change", persistModelSelection);
+  modelCustom?.addEventListener("change", persistModelSelection);
+  baseInput?.addEventListener("change", persistModelSelection);
 
-  keyInput?.addEventListener("paste", (e) => {
-    const text = (e.clipboardData || window.clipboardData)?.getData("text")?.trim();
-    if (!text) return;
-    e.preventDefault();
-    pendingApiKey = text;
-    keyInput.value = "••••••••••••";
-    keyInput.classList.add("key-pending");
-  });
-  keyInput?.addEventListener("input", () => {
-    if (keyInput.classList.contains("key-pending") && !keyInput.value.startsWith("•")) {
-      pendingApiKey = keyInput.value.trim();
-      keyInput.classList.remove("key-pending");
-    }
-  });
-
-  document.getElementById("llm-save-key")?.addEventListener("click", async () => {
-    const prov = credProviderSel?.value || "openai";
-    const key = pendingApiKey || (keyInput?.value?.startsWith("•") ? "" : keyInput?.value?.trim());
-    const base = (baseInput?.value || LLM_PROVIDER_META[prov]?.baseUrl || "").trim();
-    const res = await fetch("/api/settings/llm", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider: prov, api_key: key || undefined, base_url: base }),
+  envSaveBtn?.addEventListener("click", async () => {
+    const keys = {};
+    ["env-openai", "env-anthropic", "env-deepseek", "env-ollama-url"].forEach((id) => {
+      const inp = document.getElementById(id);
+      const v = inp?.value?.trim();
+      const k = inp?.dataset?.envKey;
+      if (v && k) keys[k] = v;
     });
-    const data = await res.json();
-    if (data.ok) {
-      pendingApiKey = "";
-      if (keyInput) {
-        keyInput.value = "";
-        keyInput.classList.remove("key-pending");
-      }
-      if (keyStatus) keyStatus.textContent = `Saved. ${data.masked?.key_hint || ""}`;
-      await refreshServerProviders();
-    } else if (keyStatus) keyStatus.textContent = data.error || "Save failed.";
+    const saveStatus = document.getElementById("env-save-status");
+    if (!Object.keys(keys).length) {
+      if (saveStatus) saveStatus.textContent = "Paste at least one key or URL first.";
+      return;
+    }
+    try {
+      const res = await fetch("/api/settings/env", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keys }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        ["env-openai", "env-anthropic", "env-deepseek"].forEach((id) => {
+          const inp = document.getElementById(id);
+          if (inp) inp.value = "";
+        });
+        if (saveStatus) saveStatus.textContent = `Saved to .env (${(data.written || []).join(", ")}).`;
+        await refreshEnvStatus();
+      } else if (saveStatus) saveStatus.textContent = data.error || "Save failed.";
+    } catch (err) {
+      if (saveStatus) saveStatus.textContent = `Save failed: ${err}`;
+    }
   });
 
-  document.getElementById("llm-save-active")?.addEventListener("click", async () => {
-    const prov = providerSel?.value || "openai";
-    const model = (modelCustom?.value || "").trim() || modelSel?.value || "gpt-4o-mini";
-    const base = (baseInput?.value || serverProviders[prov]?.base_url || LLM_PROVIDER_META[prov]?.baseUrl || "").trim();
-    activeLlm = { provider: prov, model, base_url: base };
-    sessionStorage.setItem(LLM_ACTIVE_KEY, JSON.stringify(activeLlm));
-    await fetch("/api/settings/llm", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider: prov, model, base_url: base }),
-    });
-    if (llmStatus) llmStatus.textContent = `Using ${LLM_PROVIDER_META[prov]?.label || prov} · ${model}`;
-    refreshServerProviders();
-  });
-
-  function parseActive() {
-    const prov = activeLlm.provider || providerSel?.value || "openai";
-    const model = (modelCustom?.value || "").trim() || activeLlm.model || modelSel?.value || "gpt-4o-mini";
-    const base = (activeLlm.base_url || baseInput?.value || LLM_PROVIDER_META[prov]?.baseUrl || "").trim();
-    return {
-      provider: prov,
-      model,
-      base_url: base || undefined,
-      use_stored_key: true,
-    };
-  }
-
-  syncBaseUrlVisibility(credProviderSel?.value || "openai");
-  refreshServerProviders().then(loadActiveFromStorage);
+  refreshEnvStatus().then(loadActiveFromStorage);
 
   function appendMsg(role, text) {
     const turn = document.createElement("div");
@@ -1014,13 +1021,85 @@ function initResearch() {
 
   loadIntel(sym);
 
+  function logResearchScrollState(runId) {
+    const side = document.querySelector(".research-side-scroll");
+    const chatLog = document.getElementById("chat-log");
+    const layout = document.querySelector(".research-layout");
+    const measure = (el, name) => {
+      if (!el) return { name, missing: true };
+      const cs = getComputedStyle(el);
+      return {
+        name,
+        overflowY: cs.overflowY,
+        scrollH: el.scrollHeight,
+        clientH: el.clientHeight,
+        scrollable: el.scrollHeight > el.clientHeight + 1,
+        scrollbarGutter: cs.scrollbarGutter || "",
+        gutterPx: el.offsetWidth - el.clientWidth,
+      };
+    };
+    const docEl = document.documentElement;
+    agentDbg(
+      "terminal.js:initResearch",
+      "scroll-audit",
+      {
+        runId: runId || "pre-fix",
+        docScrollable: docEl.scrollHeight > docEl.clientHeight + 1,
+        docH: { scroll: docEl.scrollHeight, client: docEl.clientHeight },
+        bodyOverflowY: getComputedStyle(document.body).overflowY,
+        winInnerH: window.innerHeight,
+        layout: measure(layout, "research-layout"),
+        side: {
+          ...measure(side, "research-side-scroll"),
+          scrollW: side?.scrollWidth,
+          clientW: side?.clientWidth,
+          overflowX: side ? side.scrollWidth > side.clientWidth + 1 : null,
+        },
+        chatLog: measure(chatLog, "chat-log"),
+      },
+      "H1"
+    );
+  }
+  requestAnimationFrame(() => requestAnimationFrame(() => logResearchScrollState("post-fix")));
+
+  function showThinking() {
+    const turn = document.createElement("div");
+    turn.className = "agent-turn assistant thinking";
+    turn.id = "agent-thinking";
+    const av = document.createElement("div");
+    av.className = "turn-avatar";
+    av.setAttribute("aria-hidden", "true");
+    const img = document.createElement("img");
+    img.src = AGENT_LOGO_URL;
+    img.alt = "";
+    img.width = 28;
+    img.height = 28;
+    av.appendChild(img);
+    turn.appendChild(av);
+    const bubble = document.createElement("div");
+    bubble.className = "bubble assistant thinking";
+    bubble.setAttribute("aria-label", "Agent is thinking");
+    const dots = document.createElement("span");
+    dots.className = "thinking-dots";
+    dots.innerHTML = "<span></span><span></span><span></span>";
+    bubble.appendChild(dots);
+    turn.appendChild(bubble);
+    log?.appendChild(turn);
+    log.scrollTop = log.scrollHeight;
+    return turn;
+  }
+
+  function hideThinking() {
+    document.getElementById("agent-thinking")?.remove();
+  }
+
   async function sendChat() {
     const content = input?.value.trim();
     if (!content || !send) return;
     send.disabled = true;
     appendMsg("user", content);
     input.value = "";
-    const llm = parseActive();
+    const llm = readActiveModel();
     const body = {
       symbol: sym,
       messages: history,
@@ -1028,12 +1107,18 @@ function initResearch() {
       web_research: webResearch?.checked,
       llm,
     };
-    agentDbg("terminal.js:research", "chat_send", {
-      sym,
-      provider: llm.provider,
-      model: llm.model,
-      web: Boolean(body.web_research),
-    }, "H4");
+    agentDbg(
+      "terminal.js:research",
+      "chat_send",
+      {
+        sym,
+        provider: llm.provider,
+        model: llm.model,
+        web: Boolean(body.web_research),
+      },
+      "H4"
+    );
+    showThinking();
     try {
       const res = await fetch("/api/research/chat", {
         method: "POST",
@@ -1041,8 +1126,10 @@ function initResearch() {
         body: JSON.stringify(body),
       });
       const data = await res.json();
+      hideThinking();
       appendMsg("assistant", data.reply || data.error || "No response.");
     } catch (err) {
+      hideThinking();
       appendMsg("assistant", `Chat failed: ${err}`);
     } finally {
       send.disabled = false;

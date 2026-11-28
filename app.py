@@ -16,7 +16,7 @@ from intelligence.hyperliquid import fetch_l2_book
 from intelligence.metric_registry import registry_for_api
 from intelligence.chart_series import build_chart_bundle
 from intelligence.sparklines import sparklines_for_symbols
-from intelligence.llm_settings_db import get_provider_config, get_provider_key, list_providers_masked, save_provider
+from intelligence.env_config import ENV_VARS, env_status, merge_env_updates, provider_needs_api_key, reload_env, resolve_api_key
 from research_agent import research_chat
 from screener_logic import ScreenParams, list_sectors, lookup_stock, run_leaderboard, run_screen, sanitize_for_json
 
@@ -218,24 +218,35 @@ def api_company_intel(symbol: str):
     return safe_json_response(payload)
 
 
-@app.route("/api/settings/llm", methods=["GET", "POST"])
-def api_settings_llm():
+@app.route("/api/settings/env", methods=["GET", "POST"])
+def api_settings_env():
     if request.method == "GET":
-        return safe_json_response(list_providers_masked())
+        return safe_json_response(env_status())
     data = request.get_json(silent=True) or {}
-    provider = str(data.get("provider") or "").strip().lower()
-    if not provider:
-        return safe_json_response({"ok": False, "error": "provider required"}, status=400)
-    result = save_provider(
-        provider,
-        api_key=str(data.get("api_key") or "").strip() or None,
-        base_url=str(data.get("base_url") or "").strip() if "base_url" in data else None,
-        model=str(data.get("model") or "").strip() if "model" in data else None,
-    )
-    status = 200 if result.get("ok") else 400
+    updates: dict[str, str] = {}
+    for prov, var in ENV_VARS.items():
+        if prov == "ollama_base":
+            if data.get("ollama_base_url") or data.get(var):
+                updates[var] = str(data.get(var) or data.get("ollama_base_url") or "").strip()
+            continue
+        if data.get(var):
+            updates[var] = str(data[var]).strip()
+        elif data.get(prov):
+            updates[var] = str(data[prov]).strip()
+    if data.get("keys") and isinstance(data["keys"], dict):
+        for k, v in data["keys"].items():
+            key = str(k).strip()
+            if key in ENV_VARS.values() and str(v).strip():
+                updates[key] = str(v).strip()
+    result = merge_env_updates(updates)
     if result.get("ok"):
-        masked = list_providers_masked()["providers"].get(provider, {})
-        result["masked"] = masked
+        _agent_log(
+            "app.py:api_settings_env",
+            "env_written",
+            {"keys_written": result.get("written", [])},
+            "H2",
+        )
+    status = 200 if result.get("ok") else 400
     return safe_json_response(result, status=status)
 
 
@@ -252,15 +263,10 @@ def api_research_chat():
     provider = str(llm.get("provider") or data.get("provider") or "openai").strip().lower()
     model = str(llm.get("model") or data.get("openai_model") or "").strip() or None
     base_url = str(llm.get("base_url") or "").strip() or None
+    reload_env()
     api_key = str(llm.get("api_key") or data.get("openai_api_key") or "").strip() or None
-    use_stored = str(llm.get("use_stored_key", "1")).lower() not in ("0", "false", "no")
-    if use_stored and not api_key:
-        api_key = get_provider_key(provider)
-    cfg = get_provider_config(provider) or {}
-    if not model and cfg.get("model"):
-        model = str(cfg["model"])
-    if not base_url and cfg.get("base_url"):
-        base_url = str(cfg["base_url"]) or None
+    if not api_key:
+        api_key = resolve_api_key(provider) or None
     web_research = str(data.get("web_research", "0")).lower() in ("1", "true", "yes")
     _agent_log(
         "app.py:api_research_chat",
@@ -268,7 +274,8 @@ def api_research_chat():
         {
             "symbol": symbol,
             "provider": provider,
-            "has_stored_key": bool(api_key),
+            "has_env_key": bool(api_key) if provider_needs_api_key(provider) else True,
+            "needs_key": provider_needs_api_key(provider),
             "web_research": web_research,
             "msg_count": len(messages),
         },

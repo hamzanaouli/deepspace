@@ -505,6 +505,30 @@ span.trend-down {
   gap: 0.5rem;
 }
 
+body[data-page="research"] .terminal-chrome {
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+}
+
+body[data-page="research"] .main-pad {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+body[data-page="research"] .chat-layout.research-layout {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+body[data-page="research"] .research-layout > * {
+  min-height: 0;
+}
+
 .research-layout {
   grid-template-columns: minmax(300px, 320px) minmax(0, 1fr);
   gap: 20px;
@@ -512,14 +536,33 @@ span.trend-down {
 }
 
 .research-settings.panel {
+  min-height: 0;
   border-right: 1px solid #3a3a40;
-  box-shadow: 6px 0 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 6px 0 18px rgba(0, 0, 0, 0.36);
 }
 
 .research-side-scroll {
+  overflow-x: hidden;
   overflow-y: auto;
-  max-height: calc(100vh - 120px);
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  max-height: none;
   padding: 1.1rem 1.35rem 1.6rem;
+}
+
+.research-side-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.research-side-scroll::-webkit-scrollbar-thumb {
+  background: #3a3a40;
+  border-radius: 3px;
+}
+
+.research-side-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .research-settings .panel-head {
@@ -532,6 +575,9 @@ span.trend-down {
   border-bottom: 1px solid var(--border);
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.22);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .settings-block:last-child {
@@ -577,7 +623,8 @@ span.trend-down {
 }
 
 .research-layout .chat-side {
-  min-width: 280px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .research-layout .cmd-input,
@@ -1154,12 +1201,33 @@ span.trend-down {
   object-fit: cover;
 }
 
+.research-settings .panel-body.research-side-scroll {
+  overflow-x: hidden;
+}
+
+.research-settings .settings-hint,
+.research-settings .settings-status {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.research-settings .settings-hint code {
+  white-space: normal;
+}
+
 .research-settings .cmd-input,
 .research-settings select.cmd-input {
   width: 100%;
+  min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
   margin-bottom: 0.55rem;
+}
+
+.research-settings select.cmd-input {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .research-settings .btn-soft.side-btn,
@@ -1192,6 +1260,63 @@ span.trend-down {
 .research-layout .field-label {
   margin-top: 0.65rem;
   margin-bottom: 0.35rem;
+}
+
+.model-needs-key.ok {
+  color: var(--pct-up);
+}
+
+.model-needs-key.warn {
+  color: var(--warn);
+}
+
+.settings-api-keys code {
+  font-size: 10px;
+}
+
+.env-var-legend {
+  line-height: 1.55;
+}
+
+.bubble.thinking {
+  min-width: 3.5rem;
+  padding: 0.75rem 1rem;
+}
+
+.thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 1rem;
+}
+
+.thinking-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: thinking-pulse 1.1s ease-in-out infinite;
+}
+
+.thinking-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.thinking-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes thinking-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
 }
 
 .docs-panel .docs-body h2,

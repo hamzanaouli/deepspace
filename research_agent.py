@@ -144,16 +144,9 @@ def research_chat(
         messages, context, web_research=web_research, symbol=symbol.split(":")[-1]
     )
 
-    key = (api_key or "").strip()
-    if not key:
-        if provider == "local":
-            key = os.environ.get("LOCAL_LLM_API_KEY", "ollama")
-        elif provider == "openai":
-            key = os.environ.get("OPENAI_API_KEY", "").strip()
-        elif provider == "anthropic":
-            key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-        elif provider == "deepseek":
-            key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+    from intelligence.env_config import resolve_api_key
+
+    key = (api_key or "").strip() or resolve_api_key(provider)
 
     if not key and provider != "local":
         brief = context.get("executive_brief") or "No executive brief available."
@@ -163,8 +156,8 @@ def research_chat(
             "ok": True,
             "mode": "offline",
             "reply": (
-                "No model API key saved. Add a provider key in Research settings, "
-                "or set keys in .env.\n\n"
+            "No API key for this provider. Add keys in Research → API Keys "
+            f"(project .env — see DEEPSPACE_* variables). Provider: {provider}.\n\n"
                 f"Preloaded assessment: {sig}\n\n"
                 "Executive brief:\n\n" + brief
             ),
@@ -176,8 +169,10 @@ def research_chat(
     resolved_base = (base_url or "").strip() or None
     if provider == "deepseek" and not resolved_base:
         resolved_base = "https://api.deepseek.com"
-    if provider == "local" and not resolved_base:
-        resolved_base = os.environ.get("LOCAL_LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+    if provider == "local":
+        from intelligence.env_config import resolve_ollama_base_url
+
+        resolved_base = resolve_ollama_base_url(resolved_base)
 
     if provider in ("openai", "deepseek", "local", ""):
         return _chat_openai_compatible(
