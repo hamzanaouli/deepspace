@@ -192,7 +192,18 @@ def api_company_charts(symbol: str):
         )
     except Exception as exc:
         _agent_log("app.py:api_company_charts", "charts_error", {"symbol": symbol, "error": str(exc)}, "H1")
-        return jsonify({"ok": False, "error": str(exc)}), 500
+        return safe_json_response(
+            {
+                "ok": True,
+                "symbol": symbol,
+                "has_intraday": False,
+                "has_daily": False,
+                "intraday_5m": None,
+                "daily_5y": None,
+                "annual": {},
+                "messages": {"intraday": "Could not load session data.", "error": str(exc)},
+            }
+        )
     return safe_json_response(payload)
 
 

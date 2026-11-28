@@ -79,12 +79,24 @@ function mountIntelCharts(bundle) {
   Object.entries(bundle.annual || {}).forEach(([key, spec]) => {
     blocks.push({ id: `chart-${key}`, spec, h: 160 });
   });
+  const msgs = bundle.messages || {};
+  if (!bundle.has_intraday && msgs.intraday) {
+    const p = document.createElement("p");
+    p.className = "brief-box";
+    p.textContent = msgs.intraday;
+    root.appendChild(p);
+  }
+  let rendered = 0;
   blocks.forEach(({ id, spec, h }) => {
     if (!spec?.labels?.length) return;
+    rendered += 1;
     const wrap = document.createElement("div");
     wrap.className = "chart-card";
     wrap.innerHTML = `<h4 class="chart-title">${spec.label || id}</h4><div class="chart-canvas-wrap" style="height:${h}px"><canvas id="${id}"></canvas></div>`;
     root.appendChild(wrap);
     renderChartCanvas(id, spec);
   });
+  if (rendered === 0 && !msgs.intraday) {
+    root.innerHTML = `<p class="brief-box">No chart series available for this symbol yet.</p>`;
+  }
 }

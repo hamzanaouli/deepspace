@@ -65,6 +65,15 @@ function fmtCap(n) {
   return `$${(n / 1e6).toFixed(0)}M`;
 }
 
+function fmtMetricValue(m) {
+  if (m.value == null) return "—";
+  const u = (m.unit || "").toLowerCase();
+  if (u === "currency") return fmtCap(m.value);
+  if (u === "count") return Math.round(m.value).toLocaleString();
+  if (u === "percent") return `${fmtNum(m.value, 2)}%`;
+  return fmtNum(m.value, 2);
+}
+
 function tvExchangeSymbol(row) {
   const t = row.ticker || "";
   if (t.includes(":")) return t;
@@ -484,7 +493,7 @@ function initIntelPage() {
             const tr = document.createElement("tr");
             tr.innerHTML =
               `<th>${m.metric}</th>` +
-              `<td>${m.value != null ? fmtNum(m.value) : "—"}</td>` +
+              `<td>${fmtMetricValue(m)}</td>` +
               `<td>${m.trend || ""}</td>` +
               `<td>${m.status || ""}</td>`;
             metricsBody.appendChild(tr);
