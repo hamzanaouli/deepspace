@@ -19,3 +19,7 @@ data/*.db
 # OS
 Thumbs.db
 Desktop.ini
+
+# Debug sessions
+debug-*.log
+.cursor/debug-*.log
