@@ -12,6 +12,7 @@ venv/
 
 # Local market cache (rebuilt from yfinance)
 data/*.db
+data/deepspace_settings.db
 
 # IDE
 .idea/
