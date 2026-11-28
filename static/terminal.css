@@ -8,6 +8,8 @@
   --accent: #ffffff;
   --good: #e7e7e7;
   --bad: #8a8a8a;
+  --ob-bid: #3dd68c;
+  --ob-ask: #ff6b7a;
   --warn: #c4c4c4;
   --block-green: #1a1a1a;
   --block-blue: #1f1f1f;
@@ -363,10 +365,27 @@ a:hover {
 }
 
 .btn.primary {
-  background: var(--accent);
-  color: #050505;
-  border-color: #e5e5e5;
+  background: #2a2a2e;
+  color: #f4f4f5;
+  border-color: #52525b;
   font-weight: 600;
+}
+
+.btn.primary:hover {
+  background: #3f3f46;
+}
+
+.btn-soft {
+  width: 100%;
+  background: #1a1a1e;
+  color: #e4e4e7;
+  border: 1px solid #3f3f46;
+  font-weight: 500;
+}
+
+.btn-soft:hover {
+  background: #27272a;
+  border-color: #52525b;
 }
 
 .btn:disabled {
@@ -404,8 +423,66 @@ a:hover {
   gap: 0.5rem;
 }
 
+.research-layout {
+  grid-template-columns: minmax(280px, 300px) 1fr;
+}
+
+.research-side-scroll {
+  overflow-y: auto;
+  max-height: calc(100vh - 120px);
+  padding-bottom: 1rem;
+}
+
+.settings-block {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-block:last-child {
+  border-bottom: none;
+}
+
+.settings-title {
+  margin: 0 0 0.5rem;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.settings-hint,
+.settings-status {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0.35rem 0 0.5rem;
+  line-height: 1.4;
+}
+
+.settings-credentials {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 6px;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+}
+
+.api-key-masked.key-pending {
+  filter: blur(3px);
+  letter-spacing: 0.15em;
+}
+
+.settings-check {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 11px;
+  margin-top: 0.75rem;
+  color: var(--muted);
+}
+
 .research-layout .chat-side {
-  min-width: 260px;
+  min-width: 280px;
 }
 
 .research-layout .cmd-input,
@@ -800,19 +877,19 @@ a:hover {
 }
 
 .ob-asks .ob-row {
-  color: var(--bad);
+  color: var(--ob-ask);
 }
 
 .ob-asks .ob-depth {
-  background: var(--bad);
+  background: var(--ob-ask);
 }
 
 .ob-bids .ob-row {
-  color: var(--good);
+  color: var(--ob-bid);
 }
 
 .ob-bids .ob-depth {
-  background: var(--good);
+  background: var(--ob-bid);
 }
 
 .ob-spread {
@@ -875,13 +952,13 @@ a:hover {
 }
 
 .ob-bid-share {
-  background: var(--good);
+  background: var(--ob-bid);
   display: block;
   min-width: 2px;
 }
 
 .ob-ask-share {
-  background: var(--bad);
+  background: var(--ob-ask);
   display: block;
   min-width: 2px;
 }
@@ -980,32 +1057,13 @@ a:hover {
   object-fit: cover;
 }
 
-.model-add-row {
-  display: flex;
-  gap: 0.35rem;
-  align-items: center;
+.research-settings .cmd-input,
+.research-settings select.cmd-input {
+  margin-bottom: 0.5rem;
 }
 
-.model-add-row .cmd-input {
-  flex: 1;
-}
-
-.model-list {
-  list-style: none;
-  margin: 0.35rem 0 0.5rem;
-  padding: 0;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.model-list li {
-  padding: 0.15rem 0;
-  border-bottom: 1px solid rgba(42, 53, 88, 0.4);
-}
-
-.research-settings .panel-body {
-  max-height: calc(100vh - 120px);
-  overflow: auto;
+.research-settings .side-btn {
+  margin-top: 0.35rem;
 }
 
 .chat-log.chatgpt.agent-thread {

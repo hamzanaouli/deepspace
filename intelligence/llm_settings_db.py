@@ -102,7 +102,12 @@ def list_providers_masked() -> dict[str, Any]:
     for prov, url, model, enc in rows:
         out[prov] = {
             "has_key": bool(enc),
-            "key_hint": "••••" + (_dec(enc)[-4:] if enc and len(_dec(enc)) >= 4 else "····"),
+            "key_hint": (
+                "••••"
+                + (_dec(enc)[-4:] if enc and len(_dec(enc)) >= 4 else "····")
+                if enc
+                else ""
+            ),
             "base_url": url or "",
             "model": model or "",
         }
